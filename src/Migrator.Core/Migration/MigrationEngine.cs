@@ -154,6 +154,10 @@ public sealed class MigrationEngine
             if (typeMap is null)
                 continue;
 
+            // Folders (SysContentFolder) have no versions/locales — skip reference patch.
+            if (string.Equals(typeMap.CreateAs, "folder", StringComparison.OrdinalIgnoreCase))
+                continue;
+
             try
             {
                 var properties = await BuildPropertiesAsync(item, typeMap, index, idMap, options, cancellationToken);
@@ -331,6 +335,7 @@ public sealed class MigrationEngine
             _log.Warning("{Warning}", coverageWarning);
 
         var existingKey = idMap.GetOptimizelyKey(item.Id);
+        var isFolder = string.Equals(typeMap.CreateAs, "folder", StringComparison.OrdinalIgnoreCase);
         if (options.DryRun)
         {
             return new MigrationItemResult
@@ -354,33 +359,61 @@ public sealed class MigrationEngine
 
             if (!string.IsNullOrEmpty(existingKey))
             {
-                var updated = await _optimizely.UpdateContentAsync(
-                    existingKey,
-                    options.Optimizely.Locale,
-                    item.DisplayName,
-                    properties,
-                    cancellationToken);
-
-                idMap.Upsert(new IdMapEntry
+                if (isFolder)
                 {
-                    SitecoreItemId = item.Id,
-                    OptimizelyKey = updated.Key,
-                    ContentType = typeMap.OptimizelyContentType,
-                    SourcePath = item.Path,
-                    TargetPath = options.Paths.OptimizelyTargetPathLabel,
-                    UpdatedAt = DateTimeOffset.UtcNow
-                });
+                    return new MigrationItemResult
+                    {
+                        SitecoreId = item.Id,
+                        SitecorePath = item.Path,
+                        TemplateName = item.TemplateName,
+                        OptimizelyContentType = typeMap.OptimizelyContentType,
+                        OptimizelyKey = existingKey,
+                        Status = MigrationItemStatus.Skipped,
+                        Message = $"Folder already mapped: {item.Path} → {existingKey}"
+                    };
+                }
 
-                return new MigrationItemResult
+                try
                 {
-                    SitecoreId = item.Id,
-                    SitecorePath = item.Path,
-                    TemplateName = item.TemplateName,
-                    OptimizelyContentType = typeMap.OptimizelyContentType,
-                    OptimizelyKey = updated.Key,
-                    Status = MigrationItemStatus.Updated,
-                    Message = $"Updated: {item.Path}"
-                };
+                    var updated = await _optimizely.UpdateContentAsync(
+                        existingKey,
+                        options.Optimizely.Locale,
+                        item.DisplayName,
+                        properties,
+                        cancellationToken);
+
+                    idMap.Upsert(new IdMapEntry
+                    {
+                        SitecoreItemId = item.Id,
+                        OptimizelyKey = updated.Key,
+                        ContentType = typeMap.OptimizelyContentType,
+                        SourcePath = item.Path,
+                        TargetPath = options.Paths.OptimizelyTargetPathLabel,
+                        UpdatedAt = DateTimeOffset.UtcNow
+                    });
+
+                    return new MigrationItemResult
+                    {
+                        SitecoreId = item.Id,
+                        SitecorePath = item.Path,
+                        TemplateName = item.TemplateName,
+                        OptimizelyContentType = typeMap.OptimizelyContentType,
+                        OptimizelyKey = updated.Key,
+                        Status = MigrationItemStatus.Updated,
+                        Message = $"Updated: {item.Path}"
+                    };
+                }
+                catch (Exception updateEx) when (IsMissingOptimizelyContent(updateEx))
+                {
+                    // Stale id-map (item deleted in Opti or wrong env) — drop and create again.
+                    _log.Warning(
+                        updateEx,
+                        "Mapped Opti key {Key} inaccessible for {Path}; recreating",
+                        existingKey,
+                        item.Path);
+                    idMap.Remove(item.Id);
+                    existingKey = null;
+                }
             }
 
             var created = await _optimizely.CreateContentAsync(new OptimizelyCreateContentRequest
@@ -389,7 +422,8 @@ public sealed class MigrationEngine
                 Container = containerKey,
                 DisplayName = string.IsNullOrWhiteSpace(item.DisplayName) ? item.Name : item.DisplayName,
                 Locale = options.Optimizely.Locale,
-                Properties = properties
+                Properties = properties,
+                IsFolder = isFolder
             }, cancellationToken);
 
             idMap.Upsert(new IdMapEntry
@@ -529,6 +563,14 @@ public sealed class MigrationEngine
         }
 
         return rootContainerKey;
+    }
+
+    private static bool IsMissingOptimizelyContent(Exception ex)
+    {
+        var msg = ex.Message ?? string.Empty;
+        return msg.Contains("Update content failed (403)", StringComparison.OrdinalIgnoreCase)
+               || msg.Contains("Update content failed (404)", StringComparison.OrdinalIgnoreCase)
+               || msg.Contains("Unable to access content item", StringComparison.OrdinalIgnoreCase);
     }
 
     private static MigrationItemResult Fail(SitecoreItemDto item, string? contentType, string message) =>

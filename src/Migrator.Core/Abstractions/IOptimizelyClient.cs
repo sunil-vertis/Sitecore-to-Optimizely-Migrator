@@ -10,6 +10,12 @@ public sealed class OptimizelyCreateContentRequest
     public required string DisplayName { get; set; }
     public required string Locale { get; set; }
     public Dictionary<string, object?> Properties { get; set; } = new();
+
+    /// <summary>
+    /// System folders (e.g. SysContentFolder) do not support locale branches.
+    /// When true, create omits locale from initialVersion.
+    /// </summary>
+    public bool IsFolder { get; set; }
 }
 
 public sealed class OptimizelyContentResult

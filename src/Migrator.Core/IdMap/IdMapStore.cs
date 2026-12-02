@@ -100,6 +100,14 @@ public sealed class IdMapStore : IDisposable
         cmd.ExecuteNonQuery();
     }
 
+    public bool Remove(Guid sitecoreItemId)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "DELETE FROM IdMap WHERE SitecoreItemId = $id";
+        cmd.Parameters.AddWithValue("$id", sitecoreItemId.ToString("D"));
+        return cmd.ExecuteNonQuery() > 0;
+    }
+
     public IReadOnlyList<IdMapEntry> GetAll()
     {
         var list = new List<IdMapEntry>();

@@ -62,16 +62,20 @@ public sealed class OptimizelyCmsClient : IOptimizelyClient
         foreach (var kv in request.Properties)
             properties[kv.Key] = new Dictionary<string, object?> { ["value"] = kv.Value };
 
+        // SysContentFolder / _folder types have no locale branches.
+        var initialVersion = new Dictionary<string, object?>
+        {
+            ["displayName"] = request.DisplayName,
+            ["properties"] = properties
+        };
+        if (!request.IsFolder)
+            initialVersion["locale"] = request.Locale;
+
         var body = new Dictionary<string, object?>
         {
             ["contentType"] = request.ContentType,
             ["container"] = request.Container,
-            ["initialVersion"] = new Dictionary<string, object?>
-            {
-                ["displayName"] = request.DisplayName,
-                ["locale"] = request.Locale,
-                ["properties"] = properties
-            }
+            ["initialVersion"] = initialVersion
         };
 
         if (!string.IsNullOrWhiteSpace(request.Key))

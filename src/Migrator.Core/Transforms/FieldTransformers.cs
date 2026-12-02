@@ -331,11 +331,47 @@ public sealed class MediaTransformer : IFieldTransformer
         if (id is null)
             return null;
 
-        var existing = context.ResolveOptimizelyKey(id.Value);
+        return await ResolveMediaKeyAsync(id.Value, context);
+    }
+
+    internal static async Task<string?> ResolveMediaKeyAsync(Guid id, FieldTransformContext context)
+    {
+        var existing = context.ResolveOptimizelyKey(id);
         if (!string.IsNullOrEmpty(existing))
             return existing;
 
-        return await context.ResolveOrUploadMediaAsync(id.Value);
+        return await context.ResolveOrUploadMediaAsync(id);
+    }
+}
+
+/// <summary>
+/// Sitecore multilist/image list → Optimizely content array of _image keys.
+/// Uploads any media item that is not already in the id map.
+/// </summary>
+public sealed class MediaListTransformer : IFieldTransformer
+{
+    public string Kind => "mediaList";
+
+    public async Task<object?> TransformAsync(
+        SitecoreFieldValue source,
+        FieldTransformContext context,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(source.Value))
+            return null;
+
+        var keys = new List<string>();
+        foreach (Match match in Regex.Matches(source.Value, @"\{?[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\}?"))
+        {
+            if (!Guid.TryParse(match.Value.Trim('{', '}'), out var id))
+                continue;
+
+            var key = await MediaTransformer.ResolveMediaKeyAsync(id, context);
+            if (!string.IsNullOrEmpty(key) && !keys.Contains(key))
+                keys.Add(key);
+        }
+
+        return keys.Count == 0 ? null : keys;
     }
 }
 
@@ -353,7 +389,8 @@ public static class FieldTransformerRegistry
             ["contentReference"] = new ContentReferenceTransformer(),
             ["contentReferenceList"] = new ContentReferenceListTransformer(),
             ["contentArea"] = new ContentAreaTransformer(),
-            ["media"] = new MediaTransformer()
+            ["media"] = new MediaTransformer(),
+            ["mediaList"] = new MediaListTransformer()
         };
 
     public static bool IsKnownKind(string kind) => Transformers.ContainsKey(kind);

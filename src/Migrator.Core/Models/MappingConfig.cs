@@ -73,7 +73,7 @@ public sealed class FieldMapping
 
     /// <summary>
     /// string | richText | boolean | number | dateTime | link |
-    /// contentReference | contentReferenceList | contentArea | media
+    /// contentReference | contentReferenceList | contentArea | media | mediaList
     /// </summary>
     [JsonPropertyName("kind")]
     public string Kind { get; set; } = "string";
