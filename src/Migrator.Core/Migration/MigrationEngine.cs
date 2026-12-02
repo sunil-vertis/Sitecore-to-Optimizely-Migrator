@@ -138,7 +138,14 @@ public sealed class MigrationEngine
             }
         }
 
-        // Pass C: patch references / content areas now that ID map is populated
+        // Pass C: patch references / content areas now that ID map is populated.
+        // Skipped when overwrite is off so existing items stay untouched.
+        if (!options.OverwriteExisting)
+        {
+            Report("Pass C — skipped (overwrite existing items is off).");
+        }
+        else
+        {
         Report("Pass C — patching references...");
         foreach (var item in contentItems)
         {
@@ -201,6 +208,7 @@ public sealed class MigrationEngine
                 }
             }
         }
+        }
 
         result.Success = result.Failed == 0;
         result.FinishedAt = DateTimeOffset.UtcNow;
@@ -241,6 +249,20 @@ public sealed class MigrationEngine
         }
 
         var existingKey = idMap.GetOptimizelyKey(item.Id);
+        if (!string.IsNullOrEmpty(existingKey) && !options.OverwriteExisting)
+        {
+            return new MigrationItemResult
+            {
+                SitecoreId = item.Id,
+                SitecorePath = item.Path,
+                TemplateName = item.TemplateName,
+                OptimizelyContentType = typeMap.OptimizelyContentType,
+                OptimizelyKey = existingKey,
+                Status = MigrationItemStatus.Skipped,
+                Message = $"Skipped existing media: {item.Path}"
+            };
+        }
+
         if (options.DryRun)
         {
             return new MigrationItemResult
@@ -354,24 +376,27 @@ public sealed class MigrationEngine
 
         try
         {
+            if (!string.IsNullOrEmpty(existingKey) && (isFolder || !options.OverwriteExisting))
+            {
+                return new MigrationItemResult
+                {
+                    SitecoreId = item.Id,
+                    SitecorePath = item.Path,
+                    TemplateName = item.TemplateName,
+                    OptimizelyContentType = typeMap.OptimizelyContentType,
+                    OptimizelyKey = existingKey,
+                    Status = MigrationItemStatus.Skipped,
+                    Message = isFolder
+                        ? $"Folder already mapped: {item.Path} → {existingKey}"
+                        : $"Skipped existing item: {item.Path} → {existingKey}"
+                };
+            }
+
             var containerKey = ResolveContainerKey(item, byId, idMap, options.Paths.OptimizelyTargetContainerKey);
             var properties = await BuildPropertiesAsync(item, typeMap, index, idMap, options, cancellationToken);
 
             if (!string.IsNullOrEmpty(existingKey))
             {
-                if (isFolder)
-                {
-                    return new MigrationItemResult
-                    {
-                        SitecoreId = item.Id,
-                        SitecorePath = item.Path,
-                        TemplateName = item.TemplateName,
-                        OptimizelyContentType = typeMap.OptimizelyContentType,
-                        OptimizelyKey = existingKey,
-                        Status = MigrationItemStatus.Skipped,
-                        Message = $"Folder already mapped: {item.Path} → {existingKey}"
-                    };
-                }
 
                 try
                 {
@@ -515,12 +540,22 @@ public sealed class MigrationEngine
                     if (binary is null)
                         return null;
 
-                    var upload = await _optimizely.UploadMediaAsync(
-                        binary.FileName,
-                        binary.ContentType,
-                        binary.Data,
-                        options.Paths.OptimizelyTargetContainerKey,
-                        cancellationToken);
+                    OptimizelyMediaUploadResult upload;
+                    try
+                    {
+                        upload = await _optimizely.UploadMediaAsync(
+                            binary.FileName,
+                            binary.ContentType,
+                            binary.Data,
+                            options.Paths.OptimizelyTargetContainerKey,
+                            cancellationToken);
+                    }
+                    catch (Exception ex)
+                    {
+                        // Cloudflare or the API blocked this file. Omit the image and keep the item.
+                        _log.Warning(ex, "Skipping media {MediaId} ({File}); upload failed", mediaId, binary.FileName);
+                        return null;
+                    }
 
                     idMap.Upsert(new IdMapEntry
                     {

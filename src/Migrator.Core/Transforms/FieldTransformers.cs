@@ -65,10 +65,10 @@ public sealed class DateTimeTransformer : IFieldTransformer
         if (string.IsNullOrWhiteSpace(source.Value))
             return Task.FromResult<object?>(null);
 
-        // Sitecore ISO: yyyyMMddTHHmmssZ
+        // Sitecore date fields: yyyyMMddTHHmmssZ, and date-only yyyyMMddZ (Product Launch Date).
         if (DateTime.TryParseExact(
-                source.Value,
-                ["yyyyMMddTHHmmssZ", "yyyyMMddTHHmmss", "o", "s"],
+                source.Value.Trim(),
+                ["yyyyMMddTHHmmssZ", "yyyyMMddTHHmmss", "yyyyMMddZ", "yyyyMMdd", "o", "s"],
                 CultureInfo.InvariantCulture,
                 DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
                 out var dt))
@@ -79,7 +79,8 @@ public sealed class DateTimeTransformer : IFieldTransformer
         if (DateTimeOffset.TryParse(source.Value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var dto))
             return Task.FromResult<object?>(dto.ToString("o"));
 
-        throw new InvalidOperationException($"Cannot parse date from '{source.Value}' for field '{source.Name}'.");
+        // One bad date must not fail the whole item.
+        return Task.FromResult<object?>(null);
     }
 }
 
@@ -245,7 +246,7 @@ public sealed class ContentReferenceTransformer : IFieldTransformer
         if (id is null)
             return Task.FromResult<object?>(null);
 
-        var key = context.ResolveOptimizelyKey(id.Value);
+        var key = ContentReferenceFormat.Format(context.ResolveOptimizelyKey(id.Value));
         return Task.FromResult<object?>(key);
     }
 
@@ -280,9 +281,9 @@ public sealed class ContentReferenceListTransformer : IFieldTransformer
             if (!Guid.TryParse(match.Value.Trim('{', '}'), out var id))
                 continue;
 
-            var key = context.ResolveOptimizelyKey(id);
-            if (!string.IsNullOrEmpty(key))
-                keys.Add(key);
+            var formatted = ContentReferenceFormat.Format(context.ResolveOptimizelyKey(id));
+            if (!string.IsNullOrEmpty(formatted))
+                keys.Add(formatted);
         }
 
         return Task.FromResult<object?>(keys.Count == 0 ? null : keys);
@@ -309,12 +310,27 @@ public sealed class ContentAreaTransformer : IFieldTransformer
             if (!Guid.TryParse(match.Value.Trim('{', '}'), out var id))
                 continue;
 
-            var key = context.ResolveOptimizelyKey(id);
-            if (!string.IsNullOrEmpty(key) && !keys.Contains(key))
-                keys.Add(key);
+            var formatted = ContentReferenceFormat.Format(context.ResolveOptimizelyKey(id));
+            if (!string.IsNullOrEmpty(formatted) && !keys.Contains(formatted))
+                keys.Add(formatted);
         }
 
         return Task.FromResult<object?>(keys.Count == 0 ? null : keys);
+    }
+}
+
+internal static class ContentReferenceFormat
+{
+    /// <summary>
+    /// CMS SaaS contentReference values must be cms://content/&lt;key&gt;, not a bare key.
+    /// </summary>
+    public static string? Format(string? key)
+    {
+        if (string.IsNullOrWhiteSpace(key))
+            return null;
+        if (key.StartsWith("cms://", StringComparison.OrdinalIgnoreCase))
+            return key;
+        return $"cms://content/{key}";
     }
 }
 
@@ -331,7 +347,7 @@ public sealed class MediaTransformer : IFieldTransformer
         if (id is null)
             return null;
 
-        return await ResolveMediaKeyAsync(id.Value, context);
+        return ContentReferenceFormat.Format(await ResolveMediaKeyAsync(id.Value, context));
     }
 
     internal static async Task<string?> ResolveMediaKeyAsync(Guid id, FieldTransformContext context)
@@ -366,7 +382,7 @@ public sealed class MediaListTransformer : IFieldTransformer
             if (!Guid.TryParse(match.Value.Trim('{', '}'), out var id))
                 continue;
 
-            var key = await MediaTransformer.ResolveMediaKeyAsync(id, context);
+            var key = ContentReferenceFormat.Format(await MediaTransformer.ResolveMediaKeyAsync(id, context));
             if (!string.IsNullOrEmpty(key) && !keys.Contains(key))
                 keys.Add(key);
         }

@@ -332,7 +332,8 @@ public partial class MainWindow : Window
                 Mapping = mapping,
                 IdMapDatabasePath = idMapPath,
                 DryRun = dryRun,
-                ContinueOnError = ContinueOnErrorCheck.IsChecked == true
+                ContinueOnError = ContinueOnErrorCheck.IsChecked == true,
+                OverwriteExisting = OverwriteExistingCheck.IsChecked == true
             };
 
             _lastRun = await engine.RunAsync(options, _cts.Token);

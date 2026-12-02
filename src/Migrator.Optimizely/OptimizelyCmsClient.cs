@@ -155,52 +155,64 @@ public sealed class OptimizelyCmsClient : IOptimizelyClient
     {
         await EnsureTokenAsync(cancellationToken);
 
-        // CMS SaaS media is typically created as content with a binary property.
-        // Strategy: create an Image/media content type under container, then attach blob if endpoint available.
-        // Fallback path used here: create content with displayName = fileName; blob upload endpoint may vary by instance.
-        using var form = new MultipartFormDataContent();
-        var fileContent = new ByteArrayContent(data);
-        fileContent.Headers.ContentType = new MediaTypeHeaderValue(contentType);
-        form.Add(fileContent, "file", fileName);
-        form.Add(new StringContent(containerKey), "container");
-        form.Add(new StringContent(fileName), "displayName");
+        // CMS SaaS creates media with multipart POST /content (content JSON + file).
+        // /media does not exist, and the component type Image has no altText property.
+        var safeName = string.IsNullOrWhiteSpace(fileName) ? "file.bin" : Path.GetFileName(fileName);
+        var mime = string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType;
+        var displayName = Path.GetFileNameWithoutExtension(safeName);
+        if (string.IsNullOrWhiteSpace(displayName))
+            displayName = safeName;
 
-        using var httpRequest = new HttpRequestMessage(HttpMethod.Post, "media")
+        var contentJson = JsonSerializer.Serialize(new Dictionary<string, object?>
+        {
+            ["contentType"] = ResolveMediaContentType(safeName, mime),
+            ["container"] = containerKey,
+            ["initialVersion"] = new Dictionary<string, object?>
+            {
+                ["displayName"] = displayName
+            }
+        }, JsonOptions);
+
+        using var form = new MultipartFormDataContent();
+        var meta = new StringContent(contentJson, Encoding.UTF8, "application/json");
+        form.Add(meta, "content");
+
+        var filePart = new ByteArrayContent(data);
+        filePart.Headers.ContentType = new MediaTypeHeaderValue(mime);
+        form.Add(filePart, "file", safeName);
+
+        using var httpRequest = new HttpRequestMessage(HttpMethod.Post, "content")
         {
             Content = form
         };
         httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
+        httpRequest.Headers.TryAddWithoutValidation("Prefer", "return=representation");
 
         using var response = await _http.SendAsync(httpRequest, cancellationToken);
         var payload = await response.Content.ReadAsStringAsync(cancellationToken);
-
         if (!response.IsSuccessStatusCode)
-        {
-            // Fallback: create as generic content so migration can continue; operator can re-upload media later.
-            _log.Warning("Media upload endpoint failed ({Status}): {Body}. Falling back to content create.", (int)response.StatusCode, payload);
-
-            var created = await CreateContentAsync(new OptimizelyCreateContentRequest
-            {
-                ContentType = "Image",
-                Container = containerKey,
-                DisplayName = fileName,
-                Locale = _settings.Locale,
-                Properties = new Dictionary<string, object?>
-                {
-                    ["altText"] = fileName
-                }
-            }, cancellationToken);
-
-            return new OptimizelyMediaUploadResult { Key = created.Key };
-        }
+            throw new InvalidOperationException($"Media upload failed ({(int)response.StatusCode}): {payload}");
 
         using var doc = JsonDocument.Parse(payload);
         var key = doc.RootElement.TryGetProperty("key", out var k) ? k.GetString() : null;
         if (string.IsNullOrEmpty(key))
             throw new InvalidOperationException($"Media upload response missing key: {payload}");
-        var url = doc.RootElement.TryGetProperty("url", out var u) ? u.GetString() : null;
 
-        return new OptimizelyMediaUploadResult { Key = key, Url = url };
+        return new OptimizelyMediaUploadResult { Key = key };
+    }
+
+    private static string ResolveMediaContentType(string fileName, string mime)
+    {
+        var ext = Path.GetExtension(fileName).ToLowerInvariant();
+        if (mime.StartsWith("image/", StringComparison.OrdinalIgnoreCase) ||
+            ext is ".jpg" or ".jpeg" or ".png" or ".gif" or ".webp" or ".bmp" or ".tif" or ".tiff" or ".svg" or ".avif")
+            return "ImageMedia";
+
+        if (mime.StartsWith("video/", StringComparison.OrdinalIgnoreCase) ||
+            ext is ".mp4" or ".webm" or ".mov" or ".m4v")
+            return "VideoMedia";
+
+        return "GenericMedia";
     }
 
     private async Task EnsureTokenAsync(CancellationToken cancellationToken)

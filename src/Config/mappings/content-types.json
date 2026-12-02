@@ -2112,12 +2112,12 @@
         {
           "sitecore": "MainImage",
           "optimizely": "mainImage",
-          "kind": "link"
+          "kind": "media"
         },
         {
           "sitecore": "ThumbnailImage",
           "optimizely": "thumbnailImage",
-          "kind": "link"
+          "kind": "media"
         },
         {
           "sitecore": "TabFields",
@@ -2172,7 +2172,7 @@
         {
           "sitecore": "Images",
           "optimizely": "images",
-          "kind": "contentReferenceList"
+          "kind": "mediaList"
         },
         {
           "sitecore": "Config_key_point01",
@@ -2232,7 +2232,7 @@
         {
           "sitecore": "ConfiguratorImage",
           "optimizely": "configuratorImage",
-          "kind": "link"
+          "kind": "media"
         },
         {
           "sitecore": "Supplies",

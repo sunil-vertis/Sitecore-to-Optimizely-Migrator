@@ -11,6 +11,12 @@ public sealed class MigrationOptions
     public required string IdMapDatabasePath { get; init; }
     public bool DryRun { get; init; } = true;
     public bool ContinueOnError { get; init; } = true;
+
+    /// <summary>
+    /// When false, items already in the id map are left unchanged and the run continues.
+    /// When true, those items are updated.
+    /// </summary>
+    public bool OverwriteExisting { get; init; }
     public int MaxItems { get; init; } = 0; // 0 = unlimited
 }
 
