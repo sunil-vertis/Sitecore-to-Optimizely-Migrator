@@ -98,6 +98,9 @@ public sealed class OptimizelyCmsClient : IOptimizelyClient
         if (string.IsNullOrEmpty(key))
             throw new InvalidOperationException($"Create content response missing key: {payload}");
 
+        if (!request.IsFolder)
+            await PublishLatestVersionAsync(key, ReadVersion(doc.RootElement), cancellationToken);
+
         return new OptimizelyContentResult
         {
             Key = key,
@@ -126,7 +129,6 @@ public sealed class OptimizelyCmsClient : IOptimizelyClient
             ["properties"] = props
         };
 
-        // Create a new draft version then (optionally) rely on CMS UI/workflow to publish.
         using var httpRequest = new HttpRequestMessage(HttpMethod.Post, $"content/{contentKey}/versions")
         {
             Content = new StringContent(JsonSerializer.Serialize(body, JsonOptions), Encoding.UTF8, "application/json")
@@ -139,11 +141,98 @@ public sealed class OptimizelyCmsClient : IOptimizelyClient
         if (!response.IsSuccessStatusCode)
             throw new InvalidOperationException($"Update content failed ({(int)response.StatusCode}): {payload}");
 
+        string? version = null;
+        if (!string.IsNullOrWhiteSpace(payload))
+        {
+            using var doc = JsonDocument.Parse(payload);
+            version = ReadVersion(doc.RootElement);
+        }
+
+        await PublishLatestVersionAsync(contentKey, version, cancellationToken);
+
         return new OptimizelyContentResult
         {
             Key = contentKey,
             DisplayName = displayName
         };
+    }
+
+    /// <summary>
+    /// New versions are drafts. Publish the one just written so delivery and the CMS published view show the fields.
+    /// </summary>
+    private async Task PublishLatestVersionAsync(
+        string contentKey,
+        string? version,
+        CancellationToken cancellationToken)
+    {
+        version ??= await GetLatestVersionAsync(contentKey, cancellationToken);
+        if (string.IsNullOrEmpty(version))
+            throw new InvalidOperationException($"No content version to publish for '{contentKey}'.");
+
+        using var httpRequest = new HttpRequestMessage(
+            HttpMethod.Post,
+            $"content/{contentKey}/versions/{version}:publish")
+        {
+            Content = new StringContent("{\"force\":true}", Encoding.UTF8, "application/json")
+        };
+        httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
+
+        using var response = await _http.SendAsync(httpRequest, cancellationToken);
+        var payload = await response.Content.ReadAsStringAsync(cancellationToken);
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException(
+                $"Publish content failed ({(int)response.StatusCode}) for {contentKey} version {version}: {payload}");
+
+        _log.Information("Published {Key} version {Version}", contentKey, version);
+    }
+
+    private async Task<string?> GetLatestVersionAsync(string contentKey, CancellationToken cancellationToken)
+    {
+        using var httpRequest = new HttpRequestMessage(HttpMethod.Get, $"content/{contentKey}/versions");
+        httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
+
+        using var response = await _http.SendAsync(httpRequest, cancellationToken);
+        var payload = await response.Content.ReadAsStringAsync(cancellationToken);
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException(
+                $"List versions failed ({(int)response.StatusCode}) for {contentKey}: {payload}");
+
+        using var doc = JsonDocument.Parse(payload);
+        if (!doc.RootElement.TryGetProperty("items", out var items) || items.GetArrayLength() == 0)
+            return null;
+
+        string? latest = null;
+        var latestNumber = long.MinValue;
+        foreach (var item in items.EnumerateArray())
+        {
+            var candidate = ReadVersion(item);
+            if (string.IsNullOrEmpty(candidate) || !long.TryParse(candidate, out var number))
+                continue;
+            if (number < latestNumber)
+                continue;
+            latestNumber = number;
+            latest = candidate;
+        }
+
+        return latest ?? ReadVersion(items[0]);
+    }
+
+    private static string? ReadVersion(JsonElement element)
+    {
+        if (element.ValueKind != JsonValueKind.Object)
+            return null;
+
+        if (element.TryGetProperty("version", out var version))
+        {
+            var text = version.ValueKind == JsonValueKind.String ? version.GetString() : version.ToString();
+            if (!string.IsNullOrWhiteSpace(text))
+                return text;
+        }
+
+        if (element.TryGetProperty("initialVersion", out var initial))
+            return ReadVersion(initial);
+
+        return null;
     }
 
     public async Task<OptimizelyMediaUploadResult> UploadMediaAsync(

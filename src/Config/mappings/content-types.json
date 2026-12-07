@@ -3413,6 +3413,49 @@
         "__Published"
       ],
       "fields": []
+    },
+    {
+      "sitecoreTemplateId": "{03320218-9FC1-4276-BCC6-74514959C15F}",
+      "sitecoreTemplateName": "Store",
+      "optimizelyContentType": "Store",
+      "createAs": "component",
+      "ignoreFields": [
+        "ItemIcon",
+        "ItemLanguage",
+        "ItemMedialUrl",
+        "ItemUrl",
+        "ItemVersion",
+        "__Enable item fallback",
+        "__Display name",
+        "__Valid from",
+        "__Default workflow",
+        "__Lock",
+        "__Workflow state",
+        "__Workflow",
+        "__Published By",
+        "__Published",
+        "__Unpublish",
+        "__Editors",
+        "__Masters",
+        "__Never publish"
+      ],
+      "fields": [
+        { "sitecore": "CountryCode", "optimizely": "CountryCode", "kind": "string" },
+        { "sitecore": "AdministrativeAreaLevel1", "optimizely": "AdministrativeAreaLevel1", "kind": "string" },
+        { "sitecore": "Name", "optimizely": "Name", "kind": "string" },
+        { "sitecore": "AddressStreet", "optimizely": "AddressStreet", "kind": "string" },
+        { "sitecore": "AddressCity", "optimizely": "AddressCity", "kind": "string" },
+        { "sitecore": "AddressState", "optimizely": "AddressState", "kind": "string" },
+        { "sitecore": "AddressPostcode", "optimizely": "AddressPostcode", "kind": "string" },
+        { "sitecore": "Phone", "optimizely": "Phone", "kind": "string" },
+        { "sitecore": "AddressRegion", "optimizely": "AddressRegion", "kind": "string" },
+        { "sitecore": "Latitude", "optimizely": "Latitude", "kind": "number" },
+        { "sitecore": "Longitude", "optimizely": "Longitude", "kind": "number" },
+        { "sitecore": "Fax", "optimizely": "Fax", "kind": "string" },
+        { "sitecore": "Email", "optimizely": "Email", "kind": "string" },
+        { "sitecore": "WebsiteUrl", "optimizely": "WebsiteUrl", "kind": "string" },
+        { "sitecore": "IsAShowroom", "optimizely": "IsAShowroom", "kind": "boolean" }
+      ]
     }
   ]
 }
