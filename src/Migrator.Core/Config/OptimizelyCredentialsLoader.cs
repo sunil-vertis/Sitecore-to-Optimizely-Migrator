@@ -42,13 +42,16 @@ public static class OptimizelyCredentialsLoader
         return credentials;
     }
 
-    public static string? Find(string? appRoot = null)
+    public static string? Find(string? appRoot = null) => FindConfigFile(FileName, appRoot);
+
+    /// <summary>Walks up from the app folder looking for Config/{fileName}.</summary>
+    public static string? FindConfigFile(string fileName, string? appRoot = null)
     {
         var start = string.IsNullOrWhiteSpace(appRoot) ? AppContext.BaseDirectory : appRoot;
         var dir = new DirectoryInfo(start);
         for (var i = 0; i < 8 && dir is not null; i++)
         {
-            var candidate = Path.Combine(dir.FullName, "Config", FileName);
+            var candidate = Path.Combine(dir.FullName, "Config", fileName);
             if (File.Exists(candidate))
                 return candidate;
 

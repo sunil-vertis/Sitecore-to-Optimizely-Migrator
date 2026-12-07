@@ -73,6 +73,32 @@ Used for SSC session login (`POST /sitecore/api/ssc/auth/login`) when auth mode 
 
 Used for OAuth2 `client_credentials` (scope typically `api:admin`). Never commit real secrets or paste them into the repo.
 
+### Optimizely DAM (media)
+
+With **Upload media to DAM first** ticked (the default), media items no longer become CMS media. For each Sitecore media item the migrator:
+
+1. Downloads the file from Sitecore.
+2. Uploads it to the Optimizely DAM (CMP library): `GET /v3/upload-url` → POST the file to the presigned URL → `POST /v3/assets`.
+3. Sets two DAM text fields on the asset: **Sitecore Path** (e.g. `/sitecore/media library/Images/logo`) and **Sitecore GUID** (e.g. `{6424A9A6-CDD5-4FFF-AB0C-F614456398DF}`).
+4. Saves the pair in the ID map, so CMS content that uses the image gets the DAM asset (`graph://cmp/cmp_PublicImageAsset/<assetId>`) and image links get the DAM URL.
+
+Setup:
+
+1. In CMP, create two **Text** fields under Settings > Fields named `Sitecore Path` and `Sitecore GUID` (other names can be typed in the UI).
+2. Copy `Config/cmp.secrets.sample.json` → `Config/cmp.secrets.json` and fill in the CMP app's `clientId` and `clientSecret`.
+3. Enter the DAM folder ID of the root folder for migrated media (for example the `Sitecore Migration` folder). Click **Test DAM** to check the token and both fields.
+
+**Folders.** With **Mirror Sitecore media library folders** ticked (the default), each asset goes into the same folder path it has in Sitecore, under the DAM folder: `/sitecore/media library/RA/Files/PDFs/Brochure` → `Sitecore Migration/RA/Files/PDFs`. Existing folders are reused (names match ignoring case), and a missing folder is created once.
+
+**No duplicates.** Before uploading, the migrator checks, in this order:
+
+1. The local ID map (`%LOCALAPPDATA%\SitecoreToOptiMigrator\idmap.db`).
+2. The DAM itself, searching the `Sitecore GUID` field. This finds assets uploaded from another PC, by a teammate, or before the ID map was deleted.
+
+An asset found either way is reused, never uploaded again. If it sits in the wrong folder it is moved, and if its Sitecore Path/GUID fields are missing or out of date they are rewritten. If the DAM already holds several assets with the same GUID, the oldest is used and the run report lists the others so you can delete them. If an asset in the ID map was deleted in the DAM, it is uploaded again once. If setting the fields fails, the asset is kept and the fields are retried on the next run.
+
+Run `dotnet test Migrator.Tests` to check this behaviour.
+
 ## Content-type mapping file
 
 **Path:** `Config/mappings/content-types.json`

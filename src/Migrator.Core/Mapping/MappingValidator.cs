@@ -71,6 +71,9 @@ public static class MappingValidator
 
                 if (!FieldTransformerRegistry.IsKnownKind(field.Kind))
                     result.Errors.Add($"Type '{label}' field '{field.Sitecore}' has unknown kind '{field.Kind}'.");
+
+                if (string.Equals(field.Kind, "itemUrl", StringComparison.OrdinalIgnoreCase) && string.IsNullOrWhiteSpace(field.SiteRoot))
+                    result.Errors.Add($"Type '{label}' field '{field.Optimizely}' has kind itemUrl but no siteRoot.");
             }
         }
 

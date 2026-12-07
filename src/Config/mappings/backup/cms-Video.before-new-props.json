@@ -1,0 +1,83 @@
+{
+  "key": "Video",
+  "displayName": "Video",
+  "baseType": "_component",
+  "isContract": false,
+  "sortOrder": 0,
+  "mayContainTypes": [],
+  "mediaFileExtensions": [],
+  "compositionBehaviors": [],
+  "contracts": [],
+  "created": "2026-10-08T10:01:50.9580512+00:00",
+  "createdBy": "66a99ecc95c64666af4ca616fed84fd2",
+  "lastModified": "2026-12-03T06:09:55.5030683+00:00",
+  "lastModifiedBy": "66a99ecc95c64666af4ca616fed84fd2",
+  "properties": {
+    "videoNotAvailableImage": {
+      "type": "contentReference",
+      "displayName": "VideoNotAvailableImage",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "playersettings",
+      "sortOrder": 0,
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "videoNotAvailableText": {
+      "type": "string",
+      "displayName": "VideoNotAvailableText",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "playersettings",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "youtubeMovie": {
+      "type": "string",
+      "displayName": "YoutubeMovie",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "videocontent",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "vimeoMovie": {
+      "type": "string",
+      "displayName": "VimeoMovie",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "videocontent",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "movieCaption": {
+      "type": "string",
+      "displayName": "MovieCaption",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "videodescription",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "movieLabel": {
+      "type": "string",
+      "displayName": "Video Label",
+      "description": "Accessible title for the embedded video player.",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "videodescription",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    }
+  }
+}

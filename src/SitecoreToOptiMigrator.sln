@@ -11,6 +11,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Migrator.Optimizely", "Migr
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Migrator.App", "Migrator.App\Migrator.App.csproj", "{B47BC01E-399E-4DC0-A855-F29CDA1160E3}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Migrator.Tests", "Migrator.Tests\Migrator.Tests.csproj", "{13DA56A9-9CF4-4E68-A3E3-729B63CB4CA5}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -69,6 +71,18 @@ Global
 		{B47BC01E-399E-4DC0-A855-F29CDA1160E3}.Release|x64.Build.0 = Release|Any CPU
 		{B47BC01E-399E-4DC0-A855-F29CDA1160E3}.Release|x86.ActiveCfg = Release|Any CPU
 		{B47BC01E-399E-4DC0-A855-F29CDA1160E3}.Release|x86.Build.0 = Release|Any CPU
+		{13DA56A9-9CF4-4E68-A3E3-729B63CB4CA5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{13DA56A9-9CF4-4E68-A3E3-729B63CB4CA5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{13DA56A9-9CF4-4E68-A3E3-729B63CB4CA5}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{13DA56A9-9CF4-4E68-A3E3-729B63CB4CA5}.Debug|x64.Build.0 = Debug|Any CPU
+		{13DA56A9-9CF4-4E68-A3E3-729B63CB4CA5}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{13DA56A9-9CF4-4E68-A3E3-729B63CB4CA5}.Debug|x86.Build.0 = Debug|Any CPU
+		{13DA56A9-9CF4-4E68-A3E3-729B63CB4CA5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{13DA56A9-9CF4-4E68-A3E3-729B63CB4CA5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{13DA56A9-9CF4-4E68-A3E3-729B63CB4CA5}.Release|x64.ActiveCfg = Release|Any CPU
+		{13DA56A9-9CF4-4E68-A3E3-729B63CB4CA5}.Release|x64.Build.0 = Release|Any CPU
+		{13DA56A9-9CF4-4E68-A3E3-729B63CB4CA5}.Release|x86.ActiveCfg = Release|Any CPU
+		{13DA56A9-9CF4-4E68-A3E3-729B63CB4CA5}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

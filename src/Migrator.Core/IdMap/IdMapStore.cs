@@ -12,6 +12,23 @@ public sealed class IdMapEntry
     public DateTimeOffset UpdatedAt { get; init; }
 }
 
+/// <summary>A Sitecore media item stored in the Optimizely DAM.</summary>
+public sealed class DamAssetEntry
+{
+    public Guid SitecoreItemId { get; init; }
+    public string AssetId { get; init; } = string.Empty;
+    public string AssetType { get; init; } = string.Empty;
+    public string? Url { get; init; }
+    public string SitecorePath { get; init; } = string.Empty;
+
+    /// <summary>DAM library folder the asset was put in (null = not known yet).</summary>
+    public string? FolderId { get; init; }
+
+    /// <summary>True once the Sitecore Path and Sitecore GUID fields were written to the asset.</summary>
+    public bool FieldsSet { get; init; }
+    public DateTimeOffset UpdatedAt { get; init; }
+}
+
 public sealed class IdMapStore : IDisposable
 {
     private readonly SqliteConnection _connection;
@@ -40,7 +57,89 @@ public sealed class IdMapStore : IDisposable
                 TargetPath     TEXT NOT NULL,
                 UpdatedAt      TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS DamAssets (
+                SitecoreItemId TEXT PRIMARY KEY,
+                AssetId        TEXT NOT NULL,
+                AssetType      TEXT NOT NULL,
+                Url            TEXT NULL,
+                SitecorePath   TEXT NOT NULL,
+                FieldsSet      INTEGER NOT NULL DEFAULT 0,
+                UpdatedAt      TEXT NOT NULL
+            );
             """;
+        cmd.ExecuteNonQuery();
+
+        // Databases created before folder mirroring have no FolderId column.
+        using var check = _connection.CreateCommand();
+        check.CommandText = "SELECT COUNT(*) FROM pragma_table_info('DamAssets') WHERE name = 'FolderId'";
+        if (Convert.ToInt64(check.ExecuteScalar()) == 0)
+        {
+            using var alter = _connection.CreateCommand();
+            alter.CommandText = "ALTER TABLE DamAssets ADD COLUMN FolderId TEXT NULL";
+            alter.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>Forgets a DAM asset mapping (used when the asset no longer exists in the DAM).</summary>
+    public void RemoveDamAsset(Guid sitecoreItemId)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "DELETE FROM DamAssets WHERE SitecoreItemId = $id; DELETE FROM IdMap WHERE SitecoreItemId = $id AND ContentType LIKE 'dam:%';";
+        cmd.Parameters.AddWithValue("$id", sitecoreItemId.ToString("D"));
+        cmd.ExecuteNonQuery();
+    }
+
+    public DamAssetEntry? GetDamAsset(Guid sitecoreItemId)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText =
+            """
+            SELECT SitecoreItemId, AssetId, AssetType, Url, SitecorePath, FieldsSet, UpdatedAt, FolderId
+            FROM DamAssets WHERE SitecoreItemId = $id
+            """;
+        cmd.Parameters.AddWithValue("$id", sitecoreItemId.ToString("D"));
+
+        using var reader = cmd.ExecuteReader();
+        if (!reader.Read())
+            return null;
+
+        return new DamAssetEntry
+        {
+            SitecoreItemId = Guid.Parse(reader.GetString(0)),
+            AssetId = reader.GetString(1),
+            AssetType = reader.GetString(2),
+            Url = reader.IsDBNull(3) ? null : reader.GetString(3),
+            SitecorePath = reader.GetString(4),
+            FieldsSet = reader.GetInt64(5) != 0,
+            UpdatedAt = DateTimeOffset.Parse(reader.GetString(6)),
+            FolderId = reader.IsDBNull(7) ? null : reader.GetString(7)
+        };
+    }
+
+    public void UpsertDamAsset(DamAssetEntry entry)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText =
+            """
+            INSERT INTO DamAssets (SitecoreItemId, AssetId, AssetType, Url, SitecorePath, FieldsSet, UpdatedAt, FolderId)
+            VALUES ($id, $asset, $type, $url, $path, $fields, $ts, $folder)
+            ON CONFLICT(SitecoreItemId) DO UPDATE SET
+                AssetId = excluded.AssetId,
+                AssetType = excluded.AssetType,
+                Url = excluded.Url,
+                SitecorePath = excluded.SitecorePath,
+                FieldsSet = excluded.FieldsSet,
+                UpdatedAt = excluded.UpdatedAt,
+                FolderId = excluded.FolderId;
+            """;
+        cmd.Parameters.AddWithValue("$id", entry.SitecoreItemId.ToString("D"));
+        cmd.Parameters.AddWithValue("$asset", entry.AssetId);
+        cmd.Parameters.AddWithValue("$type", entry.AssetType);
+        cmd.Parameters.AddWithValue("$url", (object?)entry.Url ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$path", entry.SitecorePath);
+        cmd.Parameters.AddWithValue("$fields", entry.FieldsSet ? 1 : 0);
+        cmd.Parameters.AddWithValue("$ts", entry.UpdatedAt.ToString("o"));
+        cmd.Parameters.AddWithValue("$folder", (object?)entry.FolderId ?? DBNull.Value);
         cmd.ExecuteNonQuery();
     }
 

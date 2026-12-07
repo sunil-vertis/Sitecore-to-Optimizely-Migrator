@@ -56,6 +56,30 @@ public sealed class TypeMapping
     [JsonPropertyName("createAs")]
     public string CreateAs { get; set; } = "page";
 
+    /// <summary>
+    /// Page types only: the content-area property that receives the components placed on the
+    /// Sitecore page layout (__Final Renderings datasources), e.g. "MainContent".
+    /// </summary>
+    [JsonPropertyName("layoutContentArea")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LayoutContentArea { get; set; }
+
+    /// <summary>
+    /// Optional CMS content key every item of this type is created under (e.g. a block folder),
+    /// instead of under its migrated Sitecore parent or the run's target container.
+    /// </summary>
+    [JsonPropertyName("targetContainerKey")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? TargetContainerKey { get; set; }
+
+    /// <summary>
+    /// When true, the Sitecore items below an item of this type (its Data folder, components, …)
+    /// are not migrated; only the item itself is.
+    /// </summary>
+    [JsonPropertyName("skipDescendants")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SkipDescendants { get; set; }
+
     [JsonPropertyName("ignoreFields")]
     public List<string> IgnoreFields { get; set; } = [];
 
@@ -73,8 +97,15 @@ public sealed class FieldMapping
 
     /// <summary>
     /// string | richText | boolean | number | dateTime | link |
-    /// contentReference | contentReferenceList | contentArea | media | mediaList
+    /// contentReference | contentReferenceList | contentArea | media | mediaList |
+    /// mediaUrl | mediaUrlList (DAM file(s) in a CMS URL property, which shows them as Media) |
+    /// itemUrl (the item's own site URL, built from its path under <see cref="SiteRoot"/>; "sitecore" is not read)
     /// </summary>
     [JsonPropertyName("kind")]
     public string Kind { get; set; } = "string";
+
+    /// <summary>itemUrl only: the Sitecore path of the site home item, e.g. "/sitecore/content/Ricoh/MVP/home".</summary>
+    [JsonPropertyName("siteRoot")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SiteRoot { get; set; }
 }

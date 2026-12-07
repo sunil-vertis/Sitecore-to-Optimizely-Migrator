@@ -30,11 +30,15 @@
     <None Include="..\Config\sitecore.secrets.json" Link="Config\sitecore.secrets.json"
           CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\Config\sitecore.secrets.json')" />
     <None Include="..\Config\sitecore.secrets.sample.json" Link="Config\sitecore.secrets.sample.json"
-          CopyToOutputDirectory="PreserveNewest" />
+          CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\Config\sitecore.secrets.sample.json')" />
     <None Include="..\Config\optimizely.secrets.json" Link="Config\optimizely.secrets.json"
           CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\Config\optimizely.secrets.json')" />
     <None Include="..\Config\optimizely.secrets.sample.json" Link="Config\optimizely.secrets.sample.json"
-          CopyToOutputDirectory="PreserveNewest" />
+          CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\Config\optimizely.secrets.sample.json')" />
+    <None Include="..\Config\cmp.secrets.json" Link="Config\cmp.secrets.json"
+          CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\Config\cmp.secrets.json')" />
+    <None Include="..\Config\cmp.secrets.sample.json" Link="Config\cmp.secrets.sample.json"
+          CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\Config\cmp.secrets.sample.json')" />
   </ItemGroup>
 
 </Project>

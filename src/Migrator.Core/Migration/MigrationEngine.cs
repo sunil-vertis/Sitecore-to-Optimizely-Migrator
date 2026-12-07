@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Migrator.Core.Abstractions;
 using Migrator.Core.IdMap;
 using Migrator.Core.Mapping;
@@ -11,15 +12,29 @@ public sealed class MigrationEngine
 {
     private readonly ISitecoreClient _sitecore;
     private readonly IOptimizelyClient _optimizely;
+    private readonly IDamClient? _dam;
     private readonly ILogger _log;
+
+    // DAM field IDs resolved once per run from the configured field names.
+    private string? _damPathFieldId;
+    private string? _damGuidFieldId;
+    private DamFolderResolver? _damFolders;
+
+    // Per run: full items (with standard fields such as __Final Renderings), media ids by path,
+    // and datasource items that are placed inline on a page (path → page path).
+    private readonly Dictionary<Guid, SitecoreItemDto> _fullItems = new();
+    private readonly Dictionary<string, Guid?> _mediaIdsByPath = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _inlineDatasources = new(StringComparer.OrdinalIgnoreCase);
 
     public MigrationEngine(
         ISitecoreClient sitecore,
         IOptimizelyClient optimizely,
-        ILogger? logger = null)
+        ILogger? logger = null,
+        IDamClient? dam = null)
     {
         _sitecore = sitecore;
         _optimizely = optimizely;
+        _dam = dam;
         _log = logger ?? Log.ForContext<MigrationEngine>();
     }
 
@@ -56,12 +71,16 @@ public sealed class MigrationEngine
             return result;
         }
 
-        if (string.IsNullOrWhiteSpace(options.Paths.OptimizelyTargetContainerKey))
+        if (options.UseDam)
         {
-            result.ValidationErrors.Add("Optimizely target container key is required.");
-            result.Success = false;
-            result.FinishedAt = DateTimeOffset.UtcNow;
-            return result;
+            var damError = await PrepareDamAsync(options, cancellationToken);
+            if (damError is not null)
+            {
+                result.ValidationErrors.Add(damError);
+                result.Success = false;
+                result.FinishedAt = DateTimeOffset.UtcNow;
+                return result;
+            }
         }
 
         var index = new MappingIndex(options.Mapping);
@@ -73,6 +92,12 @@ public sealed class MigrationEngine
             Report($"Loading single Sitecore item '{options.Paths.SitecoreSourcePath}'...");
             var single = await _sitecore.GetItemByPathAsync(options.Paths.SitecoreSourcePath, cancellationToken);
             items = single is null ? [] : [single];
+        }
+        else if (options.Paths.FirstLevelChildrenOnly)
+        {
+            Report($"Loading first-level children of '{options.Paths.SitecoreSourcePath}'...");
+            var parent = await _sitecore.GetItemByPathAsync(options.Paths.SitecoreSourcePath, cancellationToken);
+            items = parent is null ? [] : await _sitecore.GetChildrenAsync(parent.Id, cancellationToken);
         }
         else
         {
@@ -89,7 +114,9 @@ public sealed class MigrationEngine
             result.ValidationErrors.Add(
                 options.Paths.SingleItemOnly
                     ? $"No item found at '{options.Paths.SitecoreSourcePath}'."
-                    : $"No items found under '{options.Paths.SitecoreSourcePath}'.");
+                    : options.Paths.FirstLevelChildrenOnly
+                        ? $"No child items found under '{options.Paths.SitecoreSourcePath}' (or the item does not exist)."
+                        : $"No items found under '{options.Paths.SitecoreSourcePath}'.");
             result.Success = false;
             result.FinishedAt = DateTimeOffset.UtcNow;
             return result;
@@ -104,13 +131,29 @@ public sealed class MigrationEngine
         var ordered = items.OrderBy(i => i.Path.Count(c => c == '/')).ThenBy(i => i.Path).ToList();
         var byId = ordered.ToDictionary(i => i.Id);
 
-        // Pass A: media
+        // Pass A: media (to the DAM when enabled, otherwise to CMS media)
         var mediaItems = ordered.Where(i => i.IsMediaItem || IsMediaMapped(index, i)).ToList();
-        Report($"Pass A — media ({mediaItems.Count} item(s))...");
+
+        // The CMS container is only needed when something is written to CMS:
+        // content items always, media only when it goes to CMS instead of the DAM.
+        var needsContainer = ordered.Count > mediaItems.Count || (!options.UseDam && mediaItems.Count > 0);
+        if (needsContainer && string.IsNullOrWhiteSpace(options.Paths.OptimizelyTargetContainerKey))
+        {
+            result.ValidationErrors.Add(
+                "Optimizely target container key is required (the CMS folder/page where content is created).");
+            result.Success = false;
+            result.FinishedAt = DateTimeOffset.UtcNow;
+            return result;
+        }
+        Report(options.UseDam
+            ? $"Pass A — media to DAM ({mediaItems.Count} item(s))..."
+            : $"Pass A — media ({mediaItems.Count} item(s))...");
         foreach (var media in mediaItems)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var itemResult = await MigrateMediaAsync(media, options, index, idMap, cancellationToken);
+            var itemResult = options.UseDam
+                ? await MigrateMediaToDamAsync(media, options, idMap, cancellationToken)
+                : await MigrateMediaAsync(media, options, index, idMap, cancellationToken);
             result.Items.Add(itemResult);
             Report(itemResult.Message ?? itemResult.Status.ToString(), result.Items.Count, ordered.Count, itemResult);
             if (itemResult.Status == MigrationItemStatus.Failed && !options.ContinueOnError)
@@ -123,6 +166,7 @@ public sealed class MigrationEngine
 
         // Pass B: structure + fields (non-reference first is handled by transformers resolving missing keys as null)
         var contentItems = ordered.Where(i => !mediaItems.Contains(i)).ToList();
+        await FindInlineDatasourcesAsync(contentItems, index, cancellationToken);
         Report($"Pass B — content ({contentItems.Count} item(s))...");
         foreach (var item in contentItems)
         {
@@ -318,6 +362,400 @@ public sealed class MigrationEngine
         }
     }
 
+    /// <summary>
+    /// Checks the DAM client and finds the IDs of the Sitecore Path / Sitecore GUID fields.
+    /// Returns an error message, or null when the DAM is ready.
+    /// </summary>
+    private async Task<string?> PrepareDamAsync(MigrationOptions options, CancellationToken cancellationToken)
+    {
+        if (_dam is null || options.Dam is null)
+            return "DAM is enabled but no DAM client/settings were provided.";
+
+        var pathName = options.Dam.SitecorePathFieldName.Trim();
+        var guidName = options.Dam.SitecoreGuidFieldName.Trim();
+        if (string.IsNullOrEmpty(pathName) || string.IsNullOrEmpty(guidName))
+            return "DAM field names for Sitecore Path and Sitecore GUID are required.";
+
+        Report($"Checking DAM fields '{pathName}' and '{guidName}'...");
+        IReadOnlyDictionary<string, string> ids;
+        try
+        {
+            ids = await _dam.ResolveFieldIdsAsync([pathName, guidName], cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            return $"Could not read DAM fields: {ex.Message}";
+        }
+
+        var missing = new[] { pathName, guidName }.Where(n => !ids.ContainsKey(n)).ToList();
+        if (missing.Count > 0)
+        {
+            return $"DAM text field(s) not found: {string.Join(", ", missing.Select(m => $"'{m}'"))}. " +
+                   "Create them in CMP Settings > Fields (type Text) or fix the names.";
+        }
+
+        _damPathFieldId = ids[pathName];
+        _damGuidFieldId = ids[guidName];
+        _damFolders = options.Dam.MirrorSitecoreFolders ? new DamFolderResolver(_dam, options.Dam.FolderId) : null;
+        return null;
+    }
+
+    private async Task<MigrationItemResult> MigrateMediaToDamAsync(
+        SitecoreItemDto item,
+        MigrationOptions options,
+        IdMapStore idMap,
+        CancellationToken cancellationToken)
+    {
+        var folderText = DamFolderText(item.Path, options);
+        if (options.DryRun)
+        {
+            var known = idMap.GetDamAsset(item.Id);
+            string message;
+            try
+            {
+                if (known is not null)
+                {
+                    message = $"Dry-run: already in DAM as {known.AssetId}; would make sure it is in {folderText}";
+                }
+                else
+                {
+                    // Read-only lookup, so the dry run shows what would be reused instead of uploaded.
+                    var found = await FindInDamByGuidAsync(item.Id, cancellationToken);
+                    message = found.Count > 0
+                        ? $"Dry-run: already in DAM as {string.Join(", ", found.Select(a => a.Id))} (found by Sitecore GUID); would reuse it, not upload, and make sure it is in {folderText}"
+                        : $"Dry-run DAM upload: {item.Path} → {folderText} (Sitecore Path + GUID fields)";
+                    known = found.Count > 0 ? new DamAssetEntry { AssetId = found[0].Id } : null;
+                }
+            }
+            catch (Exception ex)
+            {
+                message = $"Dry-run: could not check the DAM for this item: {ex.Message}";
+            }
+
+            return new MigrationItemResult
+            {
+                SitecoreId = item.Id,
+                SitecorePath = item.Path,
+                TemplateName = item.TemplateName,
+                OptimizelyContentType = "DAM",
+                OptimizelyKey = known?.AssetId,
+                Status = MigrationItemStatus.DryRun,
+                Message = message
+            };
+        }
+
+        try
+        {
+            var outcome = await EnsureDamAssetAsync(item.Id, item.Path, item.DisplayName, options, idMap, cancellationToken);
+            if (outcome is null)
+                return Fail(item, "DAM", "Media binary download returned null.");
+
+            var asset = outcome.Entry;
+            var changes = new List<string>();
+            if (outcome.Linked) changes.Add("found in DAM by Sitecore GUID (reused, not uploaded)");
+            if (outcome.Moved) changes.Add($"moved to {folderText}");
+            if (outcome.FieldsWritten && !outcome.Uploaded) changes.Add("Sitecore Path/GUID fields updated");
+            if (outcome.Note is not null) changes.Add(outcome.Note);
+
+            var status = outcome.Uploaded ? MigrationItemStatus.Created
+                : outcome.Linked || outcome.Moved || outcome.FieldsWritten ? MigrationItemStatus.Updated
+                : MigrationItemStatus.Skipped;
+
+            var message = status switch
+            {
+                MigrationItemStatus.Created => $"Uploaded to DAM: {item.Name} → {asset.AssetId} in {folderText}",
+                MigrationItemStatus.Updated => $"DAM asset {asset.AssetId}: {string.Join("; ", changes)}",
+                _ => $"Skipped existing DAM asset: {item.Path} → {asset.AssetId} (already in {folderText})"
+            };
+            if (outcome.Uploaded && outcome.Note is not null)
+                message += $"; {outcome.Note}";
+
+            return new MigrationItemResult
+            {
+                SitecoreId = item.Id,
+                SitecorePath = item.Path,
+                TemplateName = item.TemplateName,
+                OptimizelyContentType = $"DAM:{asset.AssetType}",
+                OptimizelyKey = asset.AssetId,
+                Status = status,
+                Message = message
+            };
+        }
+        catch (Exception ex)
+        {
+            _log.Error(ex, "DAM migration failed for {Path}", item.Path);
+            return Fail(item, "DAM", ex.Message);
+        }
+    }
+
+    private sealed record DamEnsureOutcome(
+        DamAssetEntry Entry,
+        bool Uploaded,
+        bool Linked,
+        bool Moved,
+        bool FieldsWritten,
+        string? Note);
+
+    private static string DamFolderText(string sitecorePath, MigrationOptions options)
+    {
+        if (options.Dam?.MirrorSitecoreFolders != true)
+            return string.IsNullOrWhiteSpace(options.Dam?.FolderId) ? "the DAM library root" : "the DAM folder";
+
+        var relative = DamFolderResolver.DisplayPathFor(sitecorePath);
+        var root = string.IsNullOrWhiteSpace(options.Dam?.FolderId) ? "" : "DAM folder";
+        return relative.Length == 0
+            ? (root.Length == 0 ? "the DAM library root" : root)
+            : $"{root}/{relative}";
+    }
+
+    /// <summary>The DAM folder the item belongs in (mirrored Sitecore folder, or the configured folder).</summary>
+    private async Task<string?> ResolveDamFolderAsync(string sitecorePath, MigrationOptions options, CancellationToken cancellationToken)
+    {
+        if (_damFolders is not null)
+            return await _damFolders.EnsureFolderForItemAsync(sitecorePath, cancellationToken);
+
+        return string.IsNullOrWhiteSpace(options.Dam?.FolderId) ? null : options.Dam!.FolderId.Trim();
+    }
+
+    /// <summary>
+    /// DAM assets whose Sitecore GUID field holds this item's id. Each hit is re-checked against
+    /// the asset's own field value, so only exact matches count. Non-archived and oldest first.
+    /// </summary>
+    private async Task<IReadOnlyList<DamAssetResult>> FindInDamByGuidAsync(Guid mediaId, CancellationToken cancellationToken)
+    {
+        var hits = new Dictionary<string, DamAssetResult>(StringComparer.Ordinal);
+        foreach (var value in new[] { mediaId.ToString("B").ToUpperInvariant(), mediaId.ToString("D") })
+        {
+            foreach (var asset in await _dam!.FindAssetsByFieldAsync(_damGuidFieldId!, value, cancellationToken))
+                hits.TryAdd(asset.Id, asset);
+
+            if (hits.Count > 0)
+                break;
+        }
+
+        var confirmed = new List<DamAssetResult>();
+        foreach (var asset in hits.Values)
+        {
+            var fields = await _dam!.GetFieldValuesAsync(asset.Id, cancellationToken);
+            if (fields.TryGetValue(_damGuidFieldId!, out var stored) && Guid.TryParse(stored?.Trim(), out var g) && g == mediaId)
+                confirmed.Add(asset);
+        }
+
+        return confirmed
+            .OrderBy(a => a.IsArchived)
+            .ThenBy(a => a.CreatedAt ?? DateTimeOffset.MaxValue)
+            .ThenBy(a => a.Id, StringComparer.Ordinal)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Makes sure a Sitecore media item exists exactly once in the DAM, in its folder, with its
+    /// Sitecore Path and GUID fields set. Order: local ID map, then a DAM search by Sitecore GUID
+    /// (assets uploaded by an earlier run, another machine or a teammate), and only then an upload.
+    /// Returns null when Sitecore returned no binary.
+    /// </summary>
+    private async Task<DamEnsureOutcome?> EnsureDamAssetAsync(
+        Guid mediaId,
+        string sitecorePath,
+        string? title,
+        MigrationOptions options,
+        IdMapStore idMap,
+        CancellationToken cancellationToken,
+        bool retryIfStale = true)
+    {
+        var targetFolder = await ResolveDamFolderAsync(sitecorePath, options, cancellationToken);
+        var entry = idMap.GetDamAsset(mediaId);
+        bool uploaded = false, linked = false, moved = false, fieldsWritten = false;
+        string? note = null;
+        IReadOnlyDictionary<string, string?>? currentFields = null;
+
+        // The ID map can be out of date: the asset may have been deleted or moved in the DAM.
+        // Check the DAM before trusting it.
+        if (entry is not null)
+        {
+            var live = await _dam!.GetAssetAsync(entry.AssetId, entry.AssetType, cancellationToken);
+            if (live is null)
+            {
+                _log.Warning("DAM asset {AssetId} for {Path} no longer exists; uploading it again", entry.AssetId, sitecorePath);
+                note = $"previous DAM asset {entry.AssetId} no longer existed";
+                idMap.RemoveDamAsset(mediaId);
+                entry = null;
+            }
+            else if (!string.Equals(live.FolderId, entry.FolderId, StringComparison.Ordinal))
+            {
+                entry = new DamAssetEntry
+                {
+                    SitecoreItemId = entry.SitecoreItemId,
+                    AssetId = entry.AssetId,
+                    AssetType = entry.AssetType,
+                    Url = entry.Url ?? live.Url,
+                    SitecorePath = entry.SitecorePath,
+                    FieldsSet = entry.FieldsSet,
+                    FolderId = live.FolderId,
+                    UpdatedAt = DateTimeOffset.UtcNow
+                };
+                idMap.UpsertDamAsset(entry);
+            }
+        }
+
+        var fromIdMap = entry is not null;
+        if (entry is null)
+        {
+            var found = await FindInDamByGuidAsync(mediaId, cancellationToken);
+            if (found.Count > 0)
+            {
+                var pick = found.FirstOrDefault(a => !a.IsArchived && a.FolderId == targetFolder) ?? found[0];
+                if (found.Count > 1)
+                {
+                    note = $"DAM already had {found.Count} assets with this Sitecore GUID ({string.Join(", ", found.Select(a => a.Id))}); using {pick.Id}, delete the others in the DAM";
+                    _log.Warning("Duplicate DAM assets for {Path}: {Ids}", sitecorePath, found.Select(a => a.Id));
+                }
+                else if (pick.IsArchived)
+                {
+                    note = $"the DAM asset {pick.Id} is archived";
+                }
+
+                entry = RecordDamAsset(idMap, mediaId, pick.Id, pick.Type, pick.Url, sitecorePath, fieldsSet: false, pick.FolderId);
+                currentFields = await _dam!.GetFieldValuesAsync(pick.Id, cancellationToken);
+                linked = true;
+            }
+            else
+            {
+                var binary = await _sitecore.DownloadMediaAsync(mediaId, cancellationToken);
+                if (binary is null)
+                    return null;
+
+                var upload = await _dam!.UploadAssetAsync(
+                    binary.FileName,
+                    binary.ContentType,
+                    binary.Data,
+                    string.IsNullOrWhiteSpace(title) ? binary.FileName : title,
+                    targetFolder,
+                    cancellationToken);
+
+                // Save the mapping before anything else, so a later failure never causes a second upload.
+                entry = RecordDamAsset(idMap, mediaId, upload.Id, upload.Type, upload.Url, sitecorePath, fieldsSet: false, targetFolder);
+                uploaded = true;
+            }
+        }
+
+        try
+        {
+            // 1. Folder: move it when it is not where the Sitecore folder says it belongs.
+            if (targetFolder is not null && !string.Equals(entry.FolderId, targetFolder, StringComparison.Ordinal))
+            {
+                await _dam!.MoveAssetAsync(entry.AssetId, entry.AssetType, targetFolder, cancellationToken);
+                entry = WithChanges(entry, folderId: targetFolder);
+                idMap.UpsertDamAsset(entry);
+                moved = true;
+            }
+
+            // 2. Fields: write when not written yet, when overwriting, or when they differ from Sitecore.
+            var guidText = mediaId.ToString("B").ToUpperInvariant();
+            var needFields = !entry.FieldsSet || options.OverwriteExisting ||
+                             !string.Equals(entry.SitecorePath, sitecorePath, StringComparison.Ordinal);
+            if (needFields && currentFields is not null &&
+                currentFields.TryGetValue(_damPathFieldId!, out var path) && path == sitecorePath &&
+                currentFields.TryGetValue(_damGuidFieldId!, out var guid) && guid == guidText &&
+                !options.OverwriteExisting)
+            {
+                needFields = false; // Found asset already carries the right values.
+            }
+
+            if (needFields)
+            {
+                try
+                {
+                    await _dam!.SetTextFieldsAsync(
+                        entry.AssetId,
+                        new Dictionary<string, string>
+                        {
+                            [_damPathFieldId!] = sitecorePath,
+                            [_damGuidFieldId!] = guidText
+                        },
+                        cancellationToken);
+                }
+                catch (DamApiException ex) when (ex.IsNotFound)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    throw new InvalidOperationException(
+                        $"In DAM as {entry.AssetId}, but setting Sitecore Path/GUID failed (retried on next run): {ex.Message}", ex);
+                }
+
+                fieldsWritten = true;
+            }
+
+            if (!entry.FieldsSet || fieldsWritten || entry.SitecorePath != sitecorePath)
+            {
+                entry = WithChanges(entry, fieldsSet: true, sitecorePath: sitecorePath);
+                idMap.UpsertDamAsset(entry);
+            }
+        }
+        catch (DamApiException ex) when (ex.IsNotFound && fromIdMap && retryIfStale)
+        {
+            // The ID map points at an asset that was deleted in the DAM: forget it and start again.
+            _log.Warning("DAM asset {AssetId} for {Path} no longer exists; looking it up again", entry.AssetId, sitecorePath);
+            idMap.RemoveDamAsset(mediaId);
+            var again = await EnsureDamAssetAsync(mediaId, sitecorePath, title, options, idMap, cancellationToken, retryIfStale: false);
+            return again is null ? null : again with { Note = $"previous DAM asset {entry.AssetId} no longer existed" };
+        }
+
+        return new DamEnsureOutcome(entry, uploaded, linked, moved, fieldsWritten, note);
+    }
+
+    private static DamAssetEntry RecordDamAsset(
+        IdMapStore idMap,
+        Guid mediaId,
+        string assetId,
+        string assetType,
+        string? url,
+        string sitecorePath,
+        bool fieldsSet,
+        string? folderId)
+    {
+        var entry = new DamAssetEntry
+        {
+            SitecoreItemId = mediaId,
+            AssetId = assetId,
+            AssetType = assetType,
+            Url = url,
+            SitecorePath = sitecorePath,
+            FieldsSet = fieldsSet,
+            FolderId = folderId,
+            UpdatedAt = DateTimeOffset.UtcNow
+        };
+        idMap.UpsertDamAsset(entry);
+        idMap.Upsert(new IdMapEntry
+        {
+            SitecoreItemId = mediaId,
+            OptimizelyKey = DamReference.For(assetType, assetId),
+            ContentType = $"dam:{assetType}",
+            SourcePath = sitecorePath,
+            TargetPath = "DAM",
+            UpdatedAt = DateTimeOffset.UtcNow
+        });
+        return entry;
+    }
+
+    private static DamAssetEntry WithChanges(
+        DamAssetEntry entry,
+        string? folderId = null,
+        bool? fieldsSet = null,
+        string? sitecorePath = null) => new()
+    {
+        SitecoreItemId = entry.SitecoreItemId,
+        AssetId = entry.AssetId,
+        AssetType = entry.AssetType,
+        Url = entry.Url,
+        SitecorePath = sitecorePath ?? entry.SitecorePath,
+        FieldsSet = fieldsSet ?? entry.FieldsSet,
+        FolderId = folderId ?? entry.FolderId,
+        UpdatedAt = DateTimeOffset.UtcNow
+    };
+
     private async Task<MigrationItemResult> MigrateContentAsync(
         SitecoreItemDto item,
         IReadOnlyDictionary<Guid, SitecoreItemDto> byId,
@@ -345,10 +783,56 @@ public sealed class MigrationEngine
             return Fail(item, null, $"No 1:1 type mapping for template '{item.TemplateName}' ({item.TemplateId})");
         }
 
+        // Items below an ancestor whose type says skipDescendants (e.g. a product page migrated as one block).
+        var skippingAncestor = byId.Values
+            .Where(p => item.Path.StartsWith(p.Path + "/", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(p => p.Path.Length)
+            .FirstOrDefault(p => index.Find(p)?.SkipDescendants == true);
+        if (skippingAncestor is not null)
+        {
+            return new MigrationItemResult
+            {
+                SitecoreId = item.Id,
+                SitecorePath = item.Path,
+                TemplateName = item.TemplateName,
+                OptimizelyContentType = typeMap.OptimizelyContentType,
+                Status = MigrationItemStatus.Skipped,
+                Message = $"Skipped: below {skippingAncestor.Path} ({index.Find(skippingAncestor)!.OptimizelyContentType}), whose child items are not migrated"
+            };
+        }
+
+        // A component used as a page's local datasource goes into that page's content area, not on its own.
+        if (string.Equals(typeMap.CreateAs, "component", StringComparison.OrdinalIgnoreCase) &&
+            _inlineDatasources.TryGetValue(item.Path, out var hostPage))
+        {
+            return new MigrationItemResult
+            {
+                SitecoreId = item.Id,
+                SitecorePath = item.Path,
+                TemplateName = item.TemplateName,
+                OptimizelyContentType = typeMap.OptimizelyContentType,
+                Status = MigrationItemStatus.Skipped,
+                Message = $"Placed inline on page {hostPage}"
+            };
+        }
+
+        // A child of a block that lists its children (carousel slide, panel, accordion item…) goes into that block.
+        if (string.Equals(typeMap.CreateAs, "component", StringComparison.OrdinalIgnoreCase) &&
+            ListParentOf(item, byId, index) is { } listParent)
+        {
+            return new MigrationItemResult
+            {
+                SitecoreId = item.Id,
+                SitecorePath = item.Path,
+                TemplateName = item.TemplateName,
+                OptimizelyContentType = typeMap.OptimizelyContentType,
+                Status = MigrationItemStatus.Skipped,
+                Message = $"Placed inside {listParent.Path} ({index.Find(listParent)!.OptimizelyContentType})"
+            };
+        }
+
         // Re-fetch with inheritance flatten only for mapped items (subtree walk stays lightweight).
-        var enriched = await _sitecore.GetItemByIdAsync(item.Id, cancellationToken);
-        if (enriched is not null)
-            item = enriched;
+        item = await GetFullItemAsync(item, cancellationToken);
 
         // Incomplete field maps used to hard-fail every product (Created=0). Warn and continue
         // so mapped fields still migrate; unmapped valued fields are listed in the result message.
@@ -360,6 +844,20 @@ public sealed class MigrationEngine
         var isFolder = string.Equals(typeMap.CreateAs, "folder", StringComparison.OrdinalIgnoreCase);
         if (options.DryRun)
         {
+            var layoutNote = "";
+            if (!string.IsNullOrWhiteSpace(typeMap.LayoutContentArea))
+            {
+                try
+                {
+                    var layout = await BuildLayoutComponentsAsync(item, typeMap.LayoutContentArea!, index, idMap, options, cancellationToken);
+                    layoutNote = " " + layout.Summary;
+                }
+                catch (Exception ex)
+                {
+                    layoutNote = $" Layout could not be read: {ex.Message}";
+                }
+            }
+
             return new MigrationItemResult
             {
                 SitecoreId = item.Id,
@@ -368,9 +866,9 @@ public sealed class MigrationEngine
                 OptimizelyContentType = typeMap.OptimizelyContentType,
                 OptimizelyKey = existingKey,
                 Status = MigrationItemStatus.DryRun,
-                Message = coverageWarning is null
-                    ? $"Dry-run: {item.Path} → {typeMap.OptimizelyContentType}"
-                    : $"Dry-run: {item.Path} → {typeMap.OptimizelyContentType}. {coverageWarning}"
+                Message = (coverageWarning is null
+                    ? $"Dry-run: {item.Path} → {typeMap.OptimizelyContentType}."
+                    : $"Dry-run: {item.Path} → {typeMap.OptimizelyContentType}. {coverageWarning}") + layoutNote
             };
         }
 
@@ -392,8 +890,12 @@ public sealed class MigrationEngine
                 };
             }
 
-            var containerKey = ResolveContainerKey(item, byId, idMap, options.Paths.OptimizelyTargetContainerKey);
-            var properties = await BuildPropertiesAsync(item, typeMap, index, idMap, options, cancellationToken);
+            var containerKey = string.IsNullOrWhiteSpace(typeMap.TargetContainerKey)
+                ? ResolveContainerKey(item, byId, idMap, index, options.Paths.OptimizelyTargetContainerKey)
+                : typeMap.TargetContainerKey.Trim();
+            var notes = new List<string>();
+            var properties = await BuildPropertiesAsync(item, typeMap, index, idMap, options, cancellationToken, notes);
+            var noteText = notes.Count == 0 ? "" : " " + string.Join(" ", notes);
 
             if (!string.IsNullOrEmpty(existingKey))
             {
@@ -425,7 +927,7 @@ public sealed class MigrationEngine
                         OptimizelyContentType = typeMap.OptimizelyContentType,
                         OptimizelyKey = updated.Key,
                         Status = MigrationItemStatus.Updated,
-                        Message = $"Updated: {item.Path}"
+                        Message = $"Updated: {item.Path}{noteText}"
                     };
                 }
                 catch (Exception updateEx) when (IsMissingOptimizelyContent(updateEx))
@@ -469,7 +971,7 @@ public sealed class MigrationEngine
                 OptimizelyContentType = typeMap.OptimizelyContentType,
                 OptimizelyKey = created.Key,
                 Status = MigrationItemStatus.Created,
-                Message = $"Created: {item.Path} → {created.Key}"
+                Message = $"Created: {item.Path} → {created.Key}{noteText}"
             };
         }
         catch (Exception ex)
@@ -505,7 +1007,9 @@ public sealed class MigrationEngine
         MappingIndex index,
         IdMapStore idMap,
         MigrationOptions options,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        List<string>? notes = null,
+        bool includeLayout = true)
     {
         var properties = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
 
@@ -518,7 +1022,25 @@ public sealed class MigrationEngine
                     string.Equals(kv.Key, fieldMap.Sitecore, StringComparison.OrdinalIgnoreCase)).Value;
             }
 
-            if (fieldValue is null || string.IsNullOrEmpty(fieldValue.Name))
+            if (ChildItemsKind.Is(fieldMap.Kind))
+            {
+                var children = await BuildChildItemsAsync(item, fieldMap, index, idMap, options, notes, cancellationToken);
+                if (children.Count > 0)
+                    properties[fieldMap.Optimizely] = children;
+                continue;
+            }
+
+            if (string.Equals(fieldMap.Kind, "pageMediaLink", StringComparison.OrdinalIgnoreCase))
+            {
+                var damLink = await FindPageMediaLinkAsync(item, options, idMap, notes, cancellationToken);
+                if (damLink is not null)
+                    properties[fieldMap.Optimizely] = damLink;
+                continue;
+            }
+
+            if (string.Equals(fieldMap.Kind, "itemUrl", StringComparison.OrdinalIgnoreCase))
+                fieldValue = new SitecoreFieldValue(fieldMap.Sitecore, "itemUrl", item.Path, item.Path); // built from the item, not a field
+            else if (fieldValue is null || string.IsNullOrEmpty(fieldValue.Name))
                 continue;
 
             var transformer = FieldTransformerRegistry.Get(fieldMap.Kind);
@@ -527,14 +1049,34 @@ public sealed class MigrationEngine
                 Item = item,
                 FieldMapping = fieldMap,
                 ResolveOptimizelyKey = idMap.GetOptimizelyKey,
+                ResolveMediaUrl = mediaId => idMap.GetDamAsset(mediaId)?.Url,
+                RewriteRichTextMediaLinks = options.UseDam,
+                ResolveMediaIdByPathAsync = path => ResolveMediaIdByPathAsync(path, cancellationToken),
                 ResolveOrUploadMediaAsync = async mediaId =>
                 {
                     var existing = idMap.GetOptimizelyKey(mediaId);
-                    if (!string.IsNullOrEmpty(existing))
+                    if (!string.IsNullOrEmpty(existing) && (!options.UseDam || idMap.GetDamAsset(mediaId) is not null))
                         return existing;
 
                     if (options.DryRun)
                         return null;
+
+                    if (options.UseDam)
+                    {
+                        try
+                        {
+                            // Media referenced from a field but outside the migrated subtree: look up its path.
+                            var mediaItem = await _sitecore.GetItemByIdAsync(mediaId, cancellationToken);
+                            var mediaPath = mediaItem?.Path ?? $"(media:{mediaId})";
+                            var outcome = await EnsureDamAssetAsync(mediaId, mediaPath, mediaItem?.DisplayName, options, idMap, cancellationToken);
+                            return outcome is null ? null : DamReference.For(outcome.Entry.AssetType, outcome.Entry.AssetId);
+                        }
+                        catch (Exception ex)
+                        {
+                            _log.Warning(ex, "Skipping media {MediaId}; DAM upload failed", mediaId);
+                            return null;
+                        }
+                    }
 
                     var binary = await _sitecore.DownloadMediaAsync(mediaId, cancellationToken);
                     if (binary is null)
@@ -571,17 +1113,378 @@ public sealed class MigrationEngine
             };
 
             var value = await transformer.TransformAsync(fieldValue, ctx, cancellationToken);
+            value = WithoutDamReferencesInContentReference(fieldMap, value, notes);
             if (value is not null)
                 properties[fieldMap.Optimizely] = value;
         }
 
+        // Page layout: the components placed on the Sitecore page go into the mapped content area.
+        if (includeLayout && !string.IsNullOrWhiteSpace(typeMap.LayoutContentArea))
+        {
+            var layout = await BuildLayoutComponentsAsync(item, typeMap.LayoutContentArea!, index, idMap, options, cancellationToken);
+            if (layout.Items.Count > 0)
+                properties[typeMap.LayoutContentArea!] = layout.Items;
+            notes?.Add(layout.Summary);
+        }
+
         return properties;
+    }
+
+    /// <summary>
+    /// childComponents / childContent: the item's Sitecore children with a component mapping become
+    /// entries of the parent's list property, in Sitecore order (see <see cref="ChildItemsKind"/>).
+    /// </summary>
+    private async Task<List<object>> BuildChildItemsAsync(
+        SitecoreItemDto parent,
+        FieldMapping fieldMap,
+        MappingIndex index,
+        IdMapStore idMap,
+        MigrationOptions options,
+        List<string>? notes,
+        CancellationToken cancellationToken)
+    {
+        var entries = new List<object>();
+        var notMapped = new List<string>();
+        var typed = string.Equals(fieldMap.Kind, "childComponents", StringComparison.OrdinalIgnoreCase);
+
+        foreach (var child in await _sitecore.GetChildrenAsync(parent.Id, cancellationToken))
+        {
+            var map = index.Find(child);
+            if (map is null || !string.Equals(map.CreateAs, "component", StringComparison.OrdinalIgnoreCase))
+            {
+                notMapped.Add($"{child.Name} ({child.TemplateName})");
+                continue;
+            }
+
+            var full = await GetFullItemAsync(child, cancellationToken);
+            var props = await BuildPropertiesAsync(full, map, index, idMap, options, cancellationToken, notes: null, includeLayout: false);
+            var wrapped = props.ToDictionary(kv => kv.Key, kv => (object?)new Dictionary<string, object?> { ["value"] = kv.Value });
+            entries.Add(typed
+                ? new Dictionary<string, object?> { ["properties"] = wrapped }
+                : new Dictionary<string, object?>
+                {
+                    ["displayName"] = string.IsNullOrWhiteSpace(full.DisplayName) ? full.Name : full.DisplayName,
+                    ["contentType"] = map.OptimizelyContentType,
+                    ["properties"] = wrapped
+                });
+        }
+
+        notes?.Add($"{fieldMap.Optimizely}: {entries.Count} child item(s)" +
+                   (notMapped.Count > 0 ? $"; not mapped, left out: {string.Join(", ", notMapped)}." : "."));
+        return entries;
+    }
+
+    /// <summary>The mapped parent whose child-list property holds this item, if any.</summary>
+    private static SitecoreItemDto? ListParentOf(SitecoreItemDto item, IReadOnlyDictionary<Guid, SitecoreItemDto> byId, MappingIndex index)
+    {
+        var slash = item.Path.LastIndexOf('/');
+        if (slash <= 0)
+            return null;
+        var parentPath = item.Path[..slash];
+        var parent = byId.Values.FirstOrDefault(p => string.Equals(p.Path, parentPath, StringComparison.OrdinalIgnoreCase));
+        return parent is not null && index.Find(parent)?.Fields.Any(f => ChildItemsKind.Is(f.Kind)) == true ? parent : null;
+    }
+
+    private static readonly HashSet<string> ContentReferenceKinds =
+        new(StringComparer.OrdinalIgnoreCase) { "media", "mediaList", "contentReference", "contentReferenceList" };
+
+    /// <summary>
+    /// CMS (SaaS) Content Reference properties only accept cms://content/&lt;key&gt; through the REST API;
+    /// a DAM asset reference (graph://cmp/…) is rejected with 400 and would fail the whole item.
+    /// The file is still in the DAM; the field is left out and the item's message says so.
+    /// (URL properties do accept the DAM reference: see urlLink / pageMediaLink.)
+    /// </summary>
+    private static object? WithoutDamReferencesInContentReference(FieldMapping fieldMap, object? value, List<string>? notes)
+    {
+        if (value is null || !ContentReferenceKinds.Contains(fieldMap.Kind))
+            return value;
+
+        if (value is string single)
+        {
+            if (!ContentReferenceFormat.IsDamReference(single))
+                return value;
+            notes?.Add($"{fieldMap.Optimizely}: DAM file not set (CMS Content Reference fields do not accept DAM files through the API).");
+            return null;
+        }
+
+        if (value is IEnumerable<string> list)
+        {
+            var all = list.ToList();
+            var kept = all.Where(v => !ContentReferenceFormat.IsDamReference(v)).ToList();
+            if (kept.Count == all.Count)
+                return value;
+            notes?.Add($"{fieldMap.Optimizely}: {all.Count - kept.Count} DAM file(s) not set (CMS Content Reference fields do not accept DAM files through the API).");
+            return kept.Count == 0 ? null : kept;
+        }
+
+        return value;
+    }
+
+    private sealed record LayoutResult(List<object> Items, string Summary);
+
+    /// <summary>
+    /// Turns the page layout into content-area items, in page order. Components whose datasource
+    /// lives under the page (local datasources) become inline blocks; shared datasources that are
+    /// already migrated are referenced. Renderings without datasource, or with an unmapped template, are left out.
+    /// </summary>
+    private async Task<LayoutResult> BuildLayoutComponentsAsync(
+        SitecoreItemDto page,
+        string contentArea,
+        MappingIndex index,
+        IdMapStore idMap,
+        MigrationOptions options,
+        CancellationToken cancellationToken)
+    {
+        page = await GetFullItemAsync(page, cancellationToken);
+        var renderings = SitecoreLayout.GetRenderings(FieldRaw(page, "__Renderings"), FieldRaw(page, "__Final Renderings"));
+
+        var items = new List<object>();
+        var placed = new List<string>();
+        var notMapped = new List<string>();
+        var missing = new List<string>();
+        var seen = new HashSet<Guid>();
+
+        foreach (var rendering in renderings.Where(r => r.Datasource is not null))
+        {
+            var ds = await ResolveDatasourceAsync(page, rendering.Datasource!, cancellationToken);
+            if (ds is null)
+            {
+                missing.Add(rendering.Datasource!);
+                continue;
+            }
+
+            if (!seen.Add(ds.Id))
+                continue;
+
+            var map = index.Find(ds);
+            if (map is null || !string.Equals(map.CreateAs, "component", StringComparison.OrdinalIgnoreCase))
+            {
+                notMapped.Add($"{ds.Name} ({ds.TemplateName})");
+                continue;
+            }
+
+            var isLocal = ds.Path.StartsWith(page.Path + "/", StringComparison.OrdinalIgnoreCase);
+            var sharedKey = isLocal ? null : ContentReferenceFormat.Format(idMap.GetOptimizelyKey(ds.Id));
+            if (sharedKey is not null && !ContentReferenceFormat.IsDamReference(sharedKey))
+            {
+                items.Add(new Dictionary<string, object?> { ["reference"] = sharedKey });
+                placed.Add($"{ds.Name} (shared)");
+                continue;
+            }
+
+            var full = await GetFullItemAsync(ds, cancellationToken);
+            var props = await BuildPropertiesAsync(full, map, index, idMap, options, cancellationToken, notes: null, includeLayout: false);
+            items.Add(new Dictionary<string, object?>
+            {
+                ["displayName"] = string.IsNullOrWhiteSpace(full.DisplayName) ? full.Name : full.DisplayName,
+                ["contentType"] = map.OptimizelyContentType,
+                ["properties"] = props.ToDictionary(kv => kv.Key, kv => (object?)new Dictionary<string, object?> { ["value"] = kv.Value })
+            });
+            placed.Add(full.Name);
+        }
+
+        var summary = $"{contentArea}: {items.Count} component(s)" + (placed.Count > 0 ? $" [{string.Join(", ", placed)}]" : "");
+        if (notMapped.Count > 0)
+            summary += $"; not mapped, left out: {string.Join(", ", notMapped)}";
+        if (missing.Count > 0)
+            summary += $"; datasource not found: {string.Join(", ", missing)}";
+        return new LayoutResult(items, summary + ".");
+    }
+
+    /// <summary>
+    /// Before Pass B: for pages whose type has a layout content area, note their local datasource
+    /// items so they are placed inline on the page instead of being created on their own.
+    /// </summary>
+    private async Task FindInlineDatasourcesAsync(
+        IReadOnlyList<SitecoreItemDto> contentItems,
+        MappingIndex index,
+        CancellationToken cancellationToken)
+    {
+        _inlineDatasources.Clear();
+        var byId = contentItems.ToDictionary(i => i.Id);
+        foreach (var page in contentItems)
+        {
+            var map = index.Find(page);
+            if (string.IsNullOrWhiteSpace(map?.LayoutContentArea))
+                continue;
+
+            IReadOnlyList<LayoutRendering> renderings;
+            try
+            {
+                var full = await GetFullItemAsync(page, cancellationToken);
+                renderings = SitecoreLayout.GetRenderings(FieldRaw(full, "__Renderings"), FieldRaw(full, "__Final Renderings"));
+            }
+            catch (Exception ex)
+            {
+                _log.Warning(ex, "Could not read layout of {Path}", page.Path);
+                continue;
+            }
+
+            foreach (var ds in renderings.Select(r => r.Datasource).OfType<string>())
+            {
+                string? path = null;
+                if (ds.StartsWith("local:", StringComparison.OrdinalIgnoreCase))
+                    path = page.Path + "/" + ds["local:".Length..].Trim('/');
+                else if (Guid.TryParse(ds, out var id) && byId.TryGetValue(id, out var dsItem))
+                    path = dsItem.Path;
+                else if (ds.StartsWith("/", StringComparison.Ordinal))
+                    path = ds;
+
+                if (path is not null && path.StartsWith(page.Path + "/", StringComparison.OrdinalIgnoreCase))
+                    _inlineDatasources[path] = page.Path;
+            }
+        }
+    }
+
+    private static readonly Regex AnchorMediaHref = new(
+        @"<a\b[^>]*?\bhref\s*=\s*(?<q>[""'])(?<url>(?:[^""']*/)?[-~]/media/[^""']*)\k<q>",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>
+    /// pageMediaLink: the file the page links to (e.g. its "Download PDF brochure" button), as a DAM
+    /// reference ("graph://cmp/&lt;type&gt;/&lt;assetId&gt;", shown as Media in the CMS link editor).
+    /// Looks at the components on the page layout in page order, then the page's own fields, and takes
+    /// the first &lt;a href&gt; to a Sitecore media item. The file is put in the DAM first if needed.
+    /// </summary>
+    private async Task<string?> FindPageMediaLinkAsync(
+        SitecoreItemDto page,
+        MigrationOptions options,
+        IdMapStore idMap,
+        List<string>? notes,
+        CancellationToken cancellationToken)
+    {
+        if (!options.UseDam || _dam is null)
+        {
+            notes?.Add("link: DAM is off, no media link set.");
+            return null;
+        }
+
+        page = await GetFullItemAsync(page, cancellationToken);
+        var sources = new List<SitecoreItemDto>();
+        var seen = new HashSet<Guid>();
+        foreach (var rendering in SitecoreLayout.GetRenderings(FieldRaw(page, "__Renderings"), FieldRaw(page, "__Final Renderings")))
+        {
+            if (rendering.Datasource is null)
+                continue;
+            var ds = await ResolveDatasourceAsync(page, rendering.Datasource, cancellationToken);
+            if (ds is not null && seen.Add(ds.Id))
+                sources.Add(await GetFullItemAsync(ds, cancellationToken));
+        }
+        sources.Add(page);
+
+        Guid? mediaId = null;
+        foreach (var source in sources)
+        {
+            foreach (var field in source.Fields.Values.Where(f => !f.Name.StartsWith("__", StringComparison.Ordinal)))
+            {
+                foreach (Match m in AnchorMediaHref.Matches(field.Value ?? ""))
+                {
+                    var (id, path) = RichTextMediaLinks.Parse(System.Net.WebUtility.HtmlDecode(m.Groups["url"].Value));
+                    mediaId = id ?? (path is null ? null : await ResolveMediaIdByPathAsync(path, cancellationToken));
+                    if (mediaId is not null)
+                        break;
+                }
+                if (mediaId is not null)
+                    break;
+            }
+            if (mediaId is not null)
+                break;
+        }
+
+        if (mediaId is null)
+        {
+            notes?.Add("link: no media link found on the page.");
+            return null;
+        }
+
+        var mediaItem = await _sitecore.GetItemByIdAsync(mediaId.Value, cancellationToken);
+        var mediaPath = mediaItem?.Path ?? $"(media:{mediaId})";
+
+        DamAssetEntry? entry = idMap.GetDamAsset(mediaId.Value);
+        if (options.DryRun)
+        {
+            if (entry is null && _damGuidFieldId is not null)
+            {
+                var found = (await FindInDamByGuidAsync(mediaId.Value, cancellationToken)).FirstOrDefault();
+                if (found is not null)
+                {
+                    notes?.Add($"link → DAM file {mediaPath}.");
+                    return DamReference.For(found.Type, found.Id);
+                }
+            }
+
+            notes?.Add(entry is null ? $"link → {mediaPath} (would be uploaded to the DAM first)." : $"link → DAM file {mediaPath}.");
+            return entry is null ? null : DamReference.For(entry.AssetType, entry.AssetId);
+        }
+
+        var outcome = await EnsureDamAssetAsync(mediaId.Value, mediaPath, mediaItem?.DisplayName, options, idMap, cancellationToken);
+        if (outcome is null)
+        {
+            notes?.Add($"link: {mediaPath} has no file in Sitecore, no media link set.");
+            return null;
+        }
+
+        notes?.Add($"link → DAM file {mediaPath}{(outcome.Uploaded ? " (uploaded)" : "")}.");
+        return DamReference.For(outcome.Entry.AssetType, outcome.Entry.AssetId);
+    }
+
+    private async Task<SitecoreItemDto?> ResolveDatasourceAsync(SitecoreItemDto page, string datasource, CancellationToken cancellationToken)
+    {
+        var ds = datasource.Trim();
+        if (ds.StartsWith("query:", StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        if (Guid.TryParse(ds, out var id))
+            return await _sitecore.GetItemByIdAsync(id, cancellationToken);
+
+        var path = ds.StartsWith("local:", StringComparison.OrdinalIgnoreCase)
+            ? page.Path + "/" + ds["local:".Length..].Trim('/')
+            : ds.StartsWith("/", StringComparison.Ordinal) ? ds : page.Path + "/" + ds.Trim('/');
+        return await _sitecore.GetItemByPathAsync(path, cancellationToken);
+    }
+
+    private async Task<SitecoreItemDto> GetFullItemAsync(SitecoreItemDto item, CancellationToken cancellationToken)
+    {
+        if (_fullItems.TryGetValue(item.Id, out var cached))
+            return cached;
+
+        var full = await _sitecore.GetItemByIdAsync(item.Id, cancellationToken) ?? item;
+        _fullItems[item.Id] = full;
+        return full;
+    }
+
+    private async Task<Guid?> ResolveMediaIdByPathAsync(string path, CancellationToken cancellationToken)
+    {
+        if (_mediaIdsByPath.TryGetValue(path, out var known))
+            return known;
+
+        Guid? id = null;
+        try
+        {
+            id = (await _sitecore.GetItemByPathAsync(path, cancellationToken))?.Id;
+        }
+        catch (Exception ex)
+        {
+            _log.Warning(ex, "Could not resolve media path {Path}", path);
+        }
+
+        _mediaIdsByPath[path] = id;
+        return id;
+    }
+
+    private static string? FieldRaw(SitecoreItemDto item, string name)
+    {
+        var field = item.Fields.TryGetValue(name, out var f)
+            ? f
+            : item.Fields.Values.FirstOrDefault(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase));
+        return field is null ? null : (string.IsNullOrEmpty(field.RawValue) ? field.Value : field.RawValue);
     }
 
     private static string ResolveContainerKey(
         SitecoreItemDto item,
         IReadOnlyDictionary<Guid, SitecoreItemDto> byId,
         IdMapStore idMap,
+        MappingIndex index,
         string rootContainerKey)
     {
         // Walk up path via parent: find nearest already-migrated ancestor.
@@ -592,6 +1495,9 @@ public sealed class MigrationEngine
 
         foreach (var parent in candidates)
         {
+            // Blocks cannot hold child items: skip ancestors migrated as components.
+            if (string.Equals(index.Find(parent)?.CreateAs, "component", StringComparison.OrdinalIgnoreCase))
+                continue;
             var key = idMap.GetOptimizelyKey(parent.Id);
             if (!string.IsNullOrEmpty(key))
                 return key;

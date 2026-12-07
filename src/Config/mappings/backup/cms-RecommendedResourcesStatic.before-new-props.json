@@ -1,0 +1,109 @@
+{
+  "key": "RecommendedResourcesStatic",
+  "displayName": "Recommended Resources Static",
+  "baseType": "_component",
+  "isContract": false,
+  "sortOrder": 0,
+  "mayContainTypes": [],
+  "mediaFileExtensions": [],
+  "compositionBehaviors": [],
+  "contracts": [],
+  "created": "2026-11-02T05:35:57.8760554+00:00",
+  "createdBy": "66a99ecc95c64666af4ca616fed84fd2",
+  "lastModified": "2026-12-03T06:09:55.5030683+00:00",
+  "lastModifiedBy": "66a99ecc95c64666af4ca616fed84fd2",
+  "properties": {
+    "title": {
+      "type": "string",
+      "displayName": "Title",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 10,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "showViewMoreButton": {
+      "type": "boolean",
+      "displayName": "Show View More Button",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 20,
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "viewMoreButtonLink": {
+      "type": "link",
+      "displayName": "View More Button Link",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 30,
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "pageLinks": {
+      "type": "array",
+      "displayName": "Page Links",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 40,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "items": {
+        "type": "content",
+        "allowedTypes": [],
+        "restrictedTypes": []
+      }
+    },
+    "columnDisplay": {
+      "type": "string",
+      "format": "selectOne",
+      "displayName": "Desktop Columns",
+      "description": "Number of cards per row on desktop. Defaults to 3. Mobile and tablet display one card per row.",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "styles",
+      "sortOrder": 410,
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "borderRadius": {
+      "type": "string",
+      "displayName": "Border Radius",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "styles",
+      "sortOrder": 420,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "labelColour": {
+      "type": "string",
+      "format": "selectOne",
+      "displayName": "Label Colour",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "styles",
+      "sortOrder": 430,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "cssStyles": {
+      "type": "string",
+      "displayName": "CSS Styles",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "styles",
+      "sortOrder": 440,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    }
+  }
+}

@@ -99,4 +99,50 @@ public sealed class PathSettings
 
     /// <summary>When true, only the Sitecore path item is migrated — children are not walked.</summary>
     public bool SingleItemOnly { get; set; }
+
+    /// <summary>
+    /// When true, only the direct (first-level) children of the Sitecore path item are migrated:
+    /// not the item itself and not deeper descendants. Ignored when <see cref="SingleItemOnly"/> is set.
+    /// </summary>
+    public bool FirstLevelChildrenOnly { get; set; }
+}
+
+/// <summary>
+/// Optimizely DAM (CMP) OAuth credentials. Loaded only from Config/cmp.secrets.json.
+/// </summary>
+public sealed class DamCredentials
+{
+    public string ClientId { get; set; } = string.Empty;
+    public string ClientSecret { get; set; } = string.Empty;
+
+    /// <summary>Absolute path of the file these values were read from. Not part of the JSON.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string SourcePath { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Optimizely DAM (Content Marketing Platform library) connection.
+/// Media is uploaded here first, tagged with its Sitecore path and GUID, then referenced from CMS content.
+/// </summary>
+public sealed class DamConnectionSettings
+{
+    public string ApiBaseUrl { get; set; } = "https://api.cmp.optimizely.com/v3";
+    public string TokenUrl { get; set; } = "https://accounts.cmp.optimizely.com/o/oauth2/v1/token";
+    public string ClientId { get; set; } = string.Empty;
+    public string ClientSecret { get; set; } = string.Empty;
+
+    /// <summary>Optional DAM library folder ID. Empty puts assets in the library root.</summary>
+    public string FolderId { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Recreate the Sitecore media library folders under <see cref="FolderId"/>:
+    /// "/sitecore/media library/RA/Files/x" goes into "&lt;folder&gt;/RA/Files".
+    /// </summary>
+    public bool MirrorSitecoreFolders { get; set; } = true;
+
+    /// <summary>Name of the DAM text field that receives the Sitecore item path.</summary>
+    public string SitecorePathFieldName { get; set; } = "Sitecore Path";
+
+    /// <summary>Name of the DAM text field that receives the Sitecore item GUID.</summary>
+    public string SitecoreGuidFieldName { get; set; } = "Sitecore GUID";
 }

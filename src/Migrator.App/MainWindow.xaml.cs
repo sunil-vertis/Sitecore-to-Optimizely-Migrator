@@ -44,6 +44,74 @@ public partial class MainWindow : Window
         AppendLog("Ready. Configure connections, load a 1:1 mapping file, then run a dry-run.");
         AnnounceSitecoreCredentials();
         AnnounceOptimizelyCredentials();
+        AnnounceDamCredentials();
+    }
+
+    private void AnnounceDamCredentials()
+    {
+        try
+        {
+            var credentials = DamCredentialsLoader.Load(_appRoot);
+            var idPreview = credentials.ClientId.Length <= 8
+                ? credentials.ClientId
+                : credentials.ClientId[..8] + "…";
+            DamCredentialsSource.Text = $"Client ID '{idPreview}' from {credentials.SourcePath}";
+            AppendLog($"DAM credentials loaded (clientId '{idPreview}') from {credentials.SourcePath}.");
+        }
+        catch (Exception ex)
+        {
+            DamCredentialsSource.Text = ex.Message;
+            AppendLog(ex.Message);
+        }
+    }
+
+    private DamConnectionSettings ReadDamSettings()
+    {
+        var credentials = DamCredentialsLoader.Load(_appRoot);
+        return new DamConnectionSettings
+        {
+            ClientId = credentials.ClientId,
+            ClientSecret = credentials.ClientSecret,
+            FolderId = DamFolderId.Text.Trim(),
+            MirrorSitecoreFolders = DamMirrorFoldersCheck.IsChecked == true,
+            SitecorePathFieldName = DamPathFieldName.Text.Trim(),
+            SitecoreGuidFieldName = DamGuidFieldName.Text.Trim()
+        };
+    }
+
+    private async void TestDam_Click(object sender, RoutedEventArgs e)
+    {
+        SetBusy(true, "Testing DAM...");
+        try
+        {
+            var settings = ReadDamSettings();
+            using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(2) };
+            var dam = new OptimizelyDamClient(http, settings);
+            if (!await dam.TestConnectionAsync())
+            {
+                AppendLog("DAM FAILED: could not get an access token. Check Config/cmp.secrets.json.");
+                return;
+            }
+
+            var names = new[] { settings.SitecorePathFieldName, settings.SitecoreGuidFieldName };
+            var ids = await dam.ResolveFieldIdsAsync(names);
+            foreach (var name in names)
+            {
+                AppendLog(ids.TryGetValue(name, out var id)
+                    ? $"DAM field '{name}' found (id {id})."
+                    : $"DAM field '{name}' NOT found. Create it in CMP Settings > Fields (type Text).");
+            }
+
+            AppendLog(ids.Count == names.Length ? "DAM OK." : "DAM connected, but fields are missing.");
+        }
+        catch (Exception ex)
+        {
+            AppendLog($"DAM FAILED: {ex.Message}");
+        }
+        finally
+        {
+            SetBusy(false);
+        }
     }
 
     private void AnnounceSitecoreCredentials()
@@ -140,8 +208,14 @@ public partial class MainWindow : Window
         SitecoreSourcePath = SitecoreSourcePath.Text.Trim(),
         OptimizelyTargetContainerKey = OptiContainerKey.Text.Trim(),
         OptimizelyTargetPathLabel = OptiTargetLabel.Text.Trim(),
-        SingleItemOnly = SingleItemOnlyCheck.IsChecked == true
+        SingleItemOnly = SingleItemOnlyCheck.IsChecked == true,
+        FirstLevelChildrenOnly = FirstLevelChildrenCheck.IsChecked == true
     };
+
+    // The two scope options exclude each other: checking one clears the other.
+    private void SingleItemOnlyCheck_Checked(object sender, RoutedEventArgs e) => FirstLevelChildrenCheck.IsChecked = false;
+
+    private void FirstLevelChildrenCheck_Checked(object sender, RoutedEventArgs e) => SingleItemOnlyCheck.IsChecked = false;
 
     private async void TestSitecore_Click(object sender, RoutedEventArgs e)
     {
@@ -304,7 +378,13 @@ public partial class MainWindow : Window
             using var _sitecoreHttp = sitecoreHttp;
             using var optiHttp = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
             var opti = new OptimizelyCmsClient(optiHttp, ReadOptiSettings());
-            var engine = new MigrationEngine(sitecore, opti);
+
+            var useDam = UseDamCheck.IsChecked == true;
+            var damSettings = useDam ? ReadDamSettings() : null;
+            using var damHttp = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+            var dam = damSettings is null ? null : new OptimizelyDamClient(damHttp, damSettings);
+
+            var engine = new MigrationEngine(sitecore, opti, dam: dam);
 
             engine.Progress += (_, args) =>
             {
@@ -333,10 +413,16 @@ public partial class MainWindow : Window
                 IdMapDatabasePath = idMapPath,
                 DryRun = dryRun,
                 ContinueOnError = ContinueOnErrorCheck.IsChecked == true,
-                OverwriteExisting = OverwriteExistingCheck.IsChecked == true
+                OverwriteExisting = OverwriteExistingCheck.IsChecked == true,
+                UseDam = useDam,
+                Dam = damSettings
             };
 
             _lastRun = await engine.RunAsync(options, _cts.Token);
+
+            // A run stopped by validation (e.g. no container key) processes nothing: say why in the log too.
+            foreach (var error in _lastRun.ValidationErrors)
+                AppendLog($"Stopped: {error}");
 
             AppendLog(
                 $"Done. Success={_lastRun.Success} Created={_lastRun.Created} Updated={_lastRun.Updated} " +
@@ -400,7 +486,15 @@ public partial class MainWindow : Window
                 sb.AppendLine($"• [{item.Status}] {item.TemplateName}: {item.Message}");
         }
 
-        if (run.Created == 0 && run.DryRunCount == 0 && run.Updated == 0)
+        var wroteNothing = run.Created == 0 && run.DryRunCount == 0 && run.Updated == 0 && run.ValidationErrors.Count == 0;
+        // Everything skipped because it is already migrated and up to date: not a problem.
+        var allUpToDate = wroteNothing && run.Failed == 0 && run.Skipped > 0;
+        if (allUpToDate)
+        {
+            sb.AppendLine();
+            sb.AppendLine("Everything is already migrated and up to date. Nothing needed to change.");
+        }
+        else if (wroteNothing)
         {
             sb.AppendLine();
             sb.AppendLine(
@@ -408,11 +502,17 @@ public partial class MainWindow : Window
                 "Opti Client ID/Secret, and that the container allows SitecoreProduct components.");
         }
 
+        var title = run.Created > 0 || run.Updated > 0 ? "Migration finished"
+            : allUpToDate ? "Already up to date"
+            : run.DryRunCount > 0 ? "Dry run finished"
+            : "Migration wrote nothing";
         MessageBox.Show(
             sb.ToString(),
-            run.Created > 0 || run.Updated > 0 ? "Migration finished" : "Migration wrote nothing",
+            title,
             MessageBoxButton.OK,
-            run.Failed > 0 || run.Created == 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
+            run.Failed > 0 || run.ValidationErrors.Count > 0 || (wroteNothing && !allUpToDate)
+                ? MessageBoxImage.Warning
+                : MessageBoxImage.Information);
     }
 
     private void ExportReport_Click(object sender, RoutedEventArgs e)

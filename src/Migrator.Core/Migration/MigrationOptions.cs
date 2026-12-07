@@ -18,6 +18,15 @@ public sealed class MigrationOptions
     /// </summary>
     public bool OverwriteExisting { get; init; }
     public int MaxItems { get; init; } = 0; // 0 = unlimited
+
+    /// <summary>
+    /// When true, media goes to the Optimizely DAM first (with Sitecore Path and Sitecore GUID fields)
+    /// and CMS content references the DAM asset. When false, media is uploaded as CMS media items.
+    /// </summary>
+    public bool UseDam { get; init; }
+
+    /// <summary>Required when <see cref="UseDam"/> is true.</summary>
+    public DamConnectionSettings? Dam { get; init; }
 }
 
 public sealed class MigrationProgressEventArgs : EventArgs

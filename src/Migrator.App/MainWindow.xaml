@@ -134,6 +134,50 @@
             </Grid>
           </GroupBox>
 
+          <GroupBox Header="Optimizely DAM (media)" Padding="8" Margin="0,0,0,8">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="120" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+              </Grid.RowDefinitions>
+
+              <CheckBox Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" x:Name="UseDamCheck" IsChecked="True"
+                        Content="Upload media to DAM first, then reference it from CMS" Margin="0,2,0,4" />
+
+              <TextBlock Grid.Row="1" Grid.Column="0" Text="Credentials" VerticalAlignment="Center" />
+              <TextBlock Grid.Row="1" Grid.Column="1" x:Name="DamCredentialsSource" Margin="0,4,0,2"
+                         TextWrapping="Wrap" Foreground="#555" FontSize="11"
+                         Text="Client ID and secret are read from Config/cmp.secrets.json." />
+
+              <TextBlock Grid.Row="2" Grid.Column="0" Text="DAM folder ID" VerticalAlignment="Center" />
+              <TextBox Grid.Row="2" Grid.Column="1" x:Name="DamFolderId" Margin="0,2"
+                       ToolTip="Root folder for migrated media. Empty uses the DAM library root." />
+
+              <CheckBox Grid.Row="3" Grid.Column="1" x:Name="DamMirrorFoldersCheck" IsChecked="True" Margin="0,4,0,4"
+                        Content="Mirror Sitecore media library folders under this folder"
+                        ToolTip="/sitecore/media library/RA/Files/PDFs/x goes into &lt;folder&gt;/RA/Files/PDFs. Existing folders are reused." />
+
+              <TextBlock Grid.Row="4" Grid.Column="0" Text="Path field" VerticalAlignment="Center" />
+              <TextBox Grid.Row="4" Grid.Column="1" x:Name="DamPathFieldName" Text="Sitecore Path" Margin="0,2" />
+
+              <TextBlock Grid.Row="5" Grid.Column="0" Text="GUID field" VerticalAlignment="Center" />
+              <TextBox Grid.Row="5" Grid.Column="1" x:Name="DamGuidFieldName" Text="Sitecore GUID" Margin="0,2" />
+
+              <Button Grid.Row="6" Grid.Column="1" Content="Test DAM"
+                      HorizontalAlignment="Left" Margin="0,6,0,0" Padding="12,4"
+                      Click="TestDam_Click" />
+            </Grid>
+          </GroupBox>
+
           <GroupBox Header="Paths" Padding="8" Margin="0,0,0,8">
             <Grid>
               <Grid.ColumnDefinitions>
@@ -152,10 +196,16 @@
                        ToolTip="Item Service: full Sitecore path. Example product folder or a single product item."
                        Text="/sitecore/content/Ricoh/RA/Data/Commerce Items/Office Printing/MFP Colour/418573" Margin="0,2" />
 
-              <CheckBox Grid.Row="1" Grid.Column="1" x:Name="SingleItemOnlyCheck"
-                        Content="Single item only (do not migrate children)"
-                        ToolTip="When checked, only the Sitecore path item is migrated; descendants are skipped."
-                        Margin="0,4,0,2" />
+              <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,4,0,2">
+                <CheckBox x:Name="SingleItemOnlyCheck"
+                          Content="Single item only (do not migrate children)"
+                          ToolTip="When checked, only the Sitecore path item is migrated; descendants are skipped."
+                          Checked="SingleItemOnlyCheck_Checked" />
+                <CheckBox x:Name="FirstLevelChildrenCheck"
+                          Content="First level children"
+                          ToolTip="When checked, only the direct children of the Sitecore path item are migrated: not the item itself and not deeper descendants."
+                          Checked="FirstLevelChildrenCheck_Checked" Margin="16,0,0,0" />
+              </StackPanel>
 
               <TextBlock Grid.Row="2" Grid.Column="0" Text="Opti container key" VerticalAlignment="Center" />
               <TextBox Grid.Row="2" Grid.Column="1" x:Name="OptiContainerKey" Margin="0,2" />

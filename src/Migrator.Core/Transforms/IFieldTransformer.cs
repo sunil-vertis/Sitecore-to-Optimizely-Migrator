@@ -8,6 +8,15 @@ public sealed class FieldTransformContext
     public required FieldMapping FieldMapping { get; init; }
     public required Func<Guid, string?> ResolveOptimizelyKey { get; init; }
     public required Func<Guid, Task<string?>> ResolveOrUploadMediaAsync { get; init; }
+
+    /// <summary>Public DAM URL for a Sitecore media item, when it was migrated to the DAM.</summary>
+    public Func<Guid, string?>? ResolveMediaUrl { get; init; }
+
+    /// <summary>Rewrite Sitecore media links in rich text to DAM URLs (media goes to the DAM).</summary>
+    public bool RewriteRichTextMediaLinks { get; init; }
+
+    /// <summary>Sitecore media item id for a media library path (e.g. "/sitecore/media library/Files/x"), or null.</summary>
+    public Func<string, Task<Guid?>>? ResolveMediaIdByPathAsync { get; init; }
 }
 
 public interface IFieldTransformer

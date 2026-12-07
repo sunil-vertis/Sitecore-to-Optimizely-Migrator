@@ -1,0 +1,68 @@
+{
+  "key": "RecommendedResourcesStaticPageLink",
+  "displayName": "Recommended Resources Static Page Link",
+  "baseType": "_component",
+  "isContract": false,
+  "sortOrder": 0,
+  "mayContainTypes": [],
+  "mediaFileExtensions": [],
+  "compositionBehaviors": [],
+  "contracts": [],
+  "created": "2026-11-02T05:35:57.8760554+00:00",
+  "createdBy": "66a99ecc95c64666af4ca616fed84fd2",
+  "lastModified": "2026-12-03T06:09:55.5030683+00:00",
+  "lastModifiedBy": "66a99ecc95c64666af4ca616fed84fd2",
+  "properties": {
+    "category": {
+      "type": "string",
+      "displayName": "Category",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 10,
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "image": {
+      "type": "contentReference",
+      "displayName": "Image",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 20,
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "title": {
+      "type": "string",
+      "displayName": "Title",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 30,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "description": {
+      "type": "richText",
+      "displayName": "Description",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 40,
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "readMoreButtonLink": {
+      "type": "link",
+      "displayName": "Read More Button Link",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 50,
+      "allowedTypes": [],
+      "restrictedTypes": []
+    }
+  }
+}

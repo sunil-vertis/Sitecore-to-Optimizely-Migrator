@@ -1,0 +1,74 @@
+{
+  "key": "Testimonial",
+  "displayName": "Testimonial",
+  "baseType": "_component",
+  "isContract": false,
+  "sortOrder": 0,
+  "mayContainTypes": [],
+  "mediaFileExtensions": [],
+  "compositionBehaviors": [
+    "sectionEnabled",
+    "elementEnabled"
+  ],
+  "contracts": [],
+  "created": "2026-09-24T06:26:44.3810248+00:00",
+  "createdBy": "66a99ecc95c64666af4ca616fed84fd2",
+  "lastModified": "2026-12-03T06:09:55.5030683+00:00",
+  "lastModifiedBy": "66a99ecc95c64666af4ca616fed84fd2",
+  "properties": {
+    "description": {
+      "type": "richText",
+      "displayName": "Description",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "general",
+      "sortOrder": 0,
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "author": {
+      "type": "string",
+      "displayName": "Author",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "general",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "textLink": {
+      "type": "link",
+      "displayName": "TextLink",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "general",
+      "sortOrder": 0,
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "imageLink": {
+      "type": "link",
+      "displayName": "ImageLink",
+      "description": "Only visible when Variant is Left (testimonial--left). Hidden for Default and Right, even if an image is set.",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "general",
+      "sortOrder": 0,
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "variant": {
+      "type": "string",
+      "format": "selectOne",
+      "displayName": "Variant",
+      "description": "Left (testimonial--left) shows the ImageLink beside the quote. Default and Right do not show the image.",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "general",
+      "sortOrder": 0,
+      "allowedTypes": [],
+      "restrictedTypes": []
+    }
+  }
+}

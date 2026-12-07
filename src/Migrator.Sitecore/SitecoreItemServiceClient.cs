@@ -308,15 +308,17 @@ public sealed class SitecoreItemServiceClient : ISitecoreClient
         if (item is null)
             return null;
 
-        var mediaUrl = item.MediaUrl;
-        if (string.IsNullOrWhiteSpace(mediaUrl))
-            mediaUrl = $"-/media/{mediaItemId:N}.ashx";
-
-        if (!Uri.TryCreate(mediaUrl, UriKind.Absolute, out _))
-            mediaUrl = mediaUrl.TrimStart('/');
+        // Always read from the configured database (usually master). Without sc_database the media
+        // handler reads the published web database, so unpublished media returns 404.
+        // ItemMedialUrl is not used: it is a 48px thumbnail URL.
+        var mediaUrl = $"-/media/{mediaItemId:N}.ashx?sc_database={Uri.EscapeDataString(_settings.Database)}";
 
         using var response = await _http.GetAsync(mediaUrl, cancellationToken);
-        response.EnsureSuccessStatusCode();
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new InvalidOperationException(
+                $"Sitecore media download failed ({(int)response.StatusCode}) for {item.Path}: {mediaUrl}");
+        }
         var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
         var contentType = response.Content.Headers.ContentType?.MediaType ?? item.MimeType ?? "application/octet-stream";
         var fileName = item.Name;
