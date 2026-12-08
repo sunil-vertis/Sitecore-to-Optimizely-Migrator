@@ -353,6 +353,16 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (!MigrationOptions.TryParseSkipItemIds(SkipItemIds.Text, out var skipIds, out var invalidSkip))
+        {
+            MessageBox.Show(
+                "These skip values are not Sitecore GUIDs:" + Environment.NewLine + string.Join(Environment.NewLine, invalidSkip),
+                "Skip GUIDs",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return;
+        }
+
         var dryRun = DryRunCheck.IsChecked == true;
         if (!dryRun)
         {
@@ -415,7 +425,8 @@ public partial class MainWindow : Window
                 ContinueOnError = ContinueOnErrorCheck.IsChecked == true,
                 OverwriteExisting = OverwriteExistingCheck.IsChecked == true,
                 UseDam = useDam,
-                Dam = damSettings
+                Dam = damSettings,
+                SkipItemIds = skipIds
             };
 
             _lastRun = await engine.RunAsync(options, _cts.Token);

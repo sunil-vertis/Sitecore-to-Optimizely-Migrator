@@ -190,6 +190,7 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
               </Grid.RowDefinitions>
 
               <TextBlock Grid.Row="0" Grid.Column="0" Text="Sitecore path" VerticalAlignment="Center" />
@@ -226,6 +227,11 @@
                 <TextBox x:Name="PageDataFolderName" Text="Page Data"
                          ToolTip="Data folder name under the Sitecore path (e.g. Page Data or Data), or a full /sitecore/... path to scan only that folder." />
               </DockPanel>
+
+              <TextBlock Grid.Row="5" Grid.Column="0" Text="Skip GUIDs" VerticalAlignment="Top" Margin="0,6,0,0" />
+              <TextBox Grid.Row="5" Grid.Column="1" x:Name="SkipItemIds" Height="56" Margin="0,2"
+                       AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                       ToolTip="Comma-separated Sitecore item GUIDs. When this box has GUIDs, those items and all of their child items are skipped." />
             </Grid>
           </GroupBox>
 

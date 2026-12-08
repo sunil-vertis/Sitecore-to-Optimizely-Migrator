@@ -26,6 +26,10 @@ public sealed class MigrationEngine
     private readonly Dictionary<string, Guid?> _mediaIdsByPath = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _inlineDatasources = new(StringComparer.OrdinalIgnoreCase);
 
+    // Per run: Sitecore ids and paths left out of the migration, including descendants.
+    private readonly HashSet<Guid> _skipIds = [];
+    private readonly List<string> _skipPaths = [];
+
     public MigrationEngine(
         ISitecoreClient sitecore,
         IOptimizelyClient optimizely,
@@ -119,6 +123,15 @@ public sealed class MigrationEngine
                         : $"No items found under '{options.Paths.SitecoreSourcePath}'.");
             result.Success = false;
             result.FinishedAt = DateTimeOffset.UtcNow;
+            return result;
+        }
+
+        items = await ExcludeSkippedItemsAsync(items, options.SkipItemIds, result, cancellationToken);
+        if (items.Count == 0)
+        {
+            result.Success = result.Failed == 0;
+            result.FinishedAt = DateTimeOffset.UtcNow;
+            Report("Nothing left to migrate after the skip list.");
             return result;
         }
 
@@ -1147,6 +1160,7 @@ public sealed class MigrationEngine
     {
         var entries = new List<object>();
         var notMapped = new List<string>();
+        var skippedChildren = new List<string>();
         var selected = ChildItemsKind.IsSelected(fieldMap.Kind);
         var typed = selected || string.Equals(fieldMap.Kind, "childComponents", StringComparison.OrdinalIgnoreCase);
 
@@ -1154,6 +1168,12 @@ public sealed class MigrationEngine
                      ? await SelectedItemsAsync(parent, fieldMap.Sitecore, cancellationToken)
                      : await _sitecore.GetChildrenAsync(parent.Id, cancellationToken))
         {
+            if (IsSkipped(child))
+            {
+                skippedChildren.Add(child.Name);
+                continue;
+            }
+
             var map = index.Find(child);
             if (map is null || !string.Equals(map.CreateAs, "component", StringComparison.OrdinalIgnoreCase))
             {
@@ -1175,7 +1195,9 @@ public sealed class MigrationEngine
         }
 
         notes?.Add($"{fieldMap.Optimizely}: {entries.Count} child item(s)" +
-                   (notMapped.Count > 0 ? $"; not mapped, left out: {string.Join(", ", notMapped)}." : "."));
+                   (notMapped.Count > 0 ? $"; not mapped, left out: {string.Join(", ", notMapped)}" : "") +
+                   (skippedChildren.Count > 0 ? $"; skipped: {string.Join(", ", skippedChildren)}" : "") +
+                   ".");
         return entries;
     }
 
@@ -1567,6 +1589,79 @@ public sealed class MigrationEngine
             Status = MigrationItemStatus.Failed,
             Message = message
         };
+
+    private async Task<IReadOnlyList<SitecoreItemDto>> ExcludeSkippedItemsAsync(
+        IReadOnlyList<SitecoreItemDto> items,
+        IReadOnlySet<Guid> roots,
+        MigrationRunResult result,
+        CancellationToken cancellationToken)
+    {
+        _skipIds.Clear();
+        _skipPaths.Clear();
+        if (roots.Count == 0)
+            return items;
+
+        _skipIds.UnionWith(roots);
+        var loaded = items.ToDictionary(i => i.Id);
+        foreach (var id in roots)
+        {
+            var item = loaded.TryGetValue(id, out var loadedItem)
+                ? loadedItem
+                : await _sitecore.GetItemByIdAsync(id, cancellationToken);
+            if (item is null)
+            {
+                Report($"Skip GUID {id:D} was not found in Sitecore.");
+                continue;
+            }
+
+            _skipPaths.Add(item.Path);
+        }
+
+        var kept = new List<SitecoreItemDto>(items.Count);
+        var skippedCount = 0;
+        foreach (var item in items)
+        {
+            if (!IsUnderSkipPath(item))
+            {
+                kept.Add(item);
+                continue;
+            }
+
+            _skipIds.Add(item.Id);
+            skippedCount++;
+            var listed = roots.Contains(item.Id);
+            var skipped = new MigrationItemResult
+            {
+                SitecoreId = item.Id,
+                SitecorePath = item.Path,
+                TemplateName = item.TemplateName,
+                Status = MigrationItemStatus.Skipped,
+                Message = listed
+                    ? "Skipped: this Sitecore item is in the skip list."
+                    : "Skipped: a parent item is in the skip list."
+            };
+            result.Items.Add(skipped);
+            Report(skipped.Message + " " + item.Path, item: skipped);
+        }
+
+        Report($"Skip list: {roots.Count} GUID(s), {skippedCount} item(s) left out.");
+        return kept;
+    }
+
+    private bool IsSkipped(SitecoreItemDto item) =>
+        _skipIds.Contains(item.Id) || IsUnderSkipPath(item);
+
+    private bool IsUnderSkipPath(SitecoreItemDto item)
+    {
+        foreach (var path in _skipPaths)
+        {
+            if (item.Path.Equals(path, StringComparison.OrdinalIgnoreCase) ||
+                item.Path.StartsWith(path + "/", StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
+    }
 
     private void Report(string message, int current = 0, int total = 0, MigrationItemResult? item = null)
     {

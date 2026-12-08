@@ -45,7 +45,7 @@ public class MissingPageLinkTests
 
         var link = Assert.IsType<Dictionary<string, object?>>(result);
         Assert.Equal("cms://content/home-key", link["url"]);
-        Assert.Equal("home-key", link["contentKey"]);
+        Assert.False(link.ContainsKey("contentKey"));
         Assert.Equal("Learn more", link["text"]);
     }
 
@@ -65,7 +65,7 @@ public class MissingPageLinkTests
             ctx);
 
         var link = Assert.IsType<Dictionary<string, object?>>(result);
-        Assert.Equal("product-key", link["contentKey"]);
+        Assert.False(link.ContainsKey("contentKey"));
         Assert.Equal("cms://content/product-key", link["url"]);
     }
 

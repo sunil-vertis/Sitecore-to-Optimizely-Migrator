@@ -27,6 +27,35 @@ public sealed class MigrationOptions
 
     /// <summary>Required when <see cref="UseDam"/> is true.</summary>
     public DamConnectionSettings? Dam { get; init; }
+
+    /// <summary>
+    /// Sitecore item ids to leave out of the run, together with every item under them.
+    /// Empty means nothing is excluded.
+    /// </summary>
+    public IReadOnlySet<Guid> SkipItemIds { get; init; } = new HashSet<Guid>();
+
+    /// <summary>
+    /// Reads comma-separated Sitecore GUIDs. Spaces, semicolons, and line breaks are also separators.
+    /// Blank text is an empty set. Braces around a GUID are optional.
+    /// </summary>
+    public static bool TryParseSkipItemIds(string? text, out HashSet<Guid> ids, out IReadOnlyList<string> invalid)
+    {
+        ids = [];
+        var bad = new List<string>();
+        invalid = bad;
+        if (string.IsNullOrWhiteSpace(text))
+            return true;
+
+        foreach (var token in text.Split([',', ';', '\r', '\n', '\t', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (Guid.TryParse(token.Trim().Trim('{', '}'), out var id))
+                ids.Add(id);
+            else
+                bad.Add(token.Trim());
+        }
+
+        return bad.Count == 0;
+    }
 }
 
 public sealed class MigrationProgressEventArgs : EventArgs

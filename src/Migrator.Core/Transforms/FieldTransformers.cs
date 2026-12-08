@@ -234,7 +234,7 @@ public sealed class LinkTransformer : IFieldTransformer
             if (string.Equals(linkType, "internal", StringComparison.OrdinalIgnoreCase))
             {
                 var pageLink = await ResolveInternalPageAsync(linkedId, url, context);
-                return BuildLink(pageLink.Url, text, target, title, pageLink.ContentKey);
+                return BuildLink(pageLink.Url, text, target, title);
             }
 
             if (linkedId is not null &&
@@ -256,7 +256,7 @@ public sealed class LinkTransformer : IFieldTransformer
                 }
             }
 
-            return BuildLink(url, text, target, title, contentKey);
+            return BuildLink(url, text, target, title);
         }
         catch
         {
@@ -298,22 +298,20 @@ public sealed class LinkTransformer : IFieldTransformer
         if (string.IsNullOrWhiteSpace(contentKey) && string.IsNullOrWhiteSpace(url))
             return null;
 
-        return BuildLink(url, text, title: title, contentKey: contentKey);
+        return BuildLink(url, text, title: title);
     }
 
     private static Dictionary<string, object?>? BuildLink(
         string? url = null,
         string? text = null,
         string? target = null,
-        string? title = null,
-        string? contentKey = null)
+        string? title = null)
     {
         var link = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
 
-        // CMS SaaS rejects Link payloads that include contentKey: null ("Could not read value as Link").
-        if (!string.IsNullOrWhiteSpace(contentKey))
-            link["contentKey"] = contentKey;
-
+        // The CMS link value is url/text/title/target. contentKey is not part of that shape:
+        // sending it returns 400 "Could not read value as 'Link'". The page is carried in url
+        // as cms://content/{key}.
         if (!string.IsNullOrWhiteSpace(url))
             link["url"] = url;
 

@@ -248,7 +248,7 @@ public sealed class RelatedProductItemTests : IDisposable
         var product = config.Types.Single(t => t.SitecoreTemplateName == "Product Page");
         Assert.Equal("MvpProductPage", product.OptimizelyContentType);
         Assert.Equal("page", product.CreateAs);
-        Assert.Equal("MainContent", product.LayoutContentArea);
+        Assert.True(string.IsNullOrEmpty(product.LayoutContentArea));
         Assert.Null(product.TargetContainerKey);
         Assert.False(product.SkipDescendants);
 
