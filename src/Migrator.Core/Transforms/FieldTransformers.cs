@@ -601,6 +601,41 @@ public sealed class UrlLinkTransformer : IFieldTransformer
 }
 
 /// <summary>
+/// Sitecore Droplink → Optimizely dropdown string.
+/// The field stores the id of a lookup item (a theme colour, text colour, button style, …).
+/// The dropdown value is that item's CssClass, which is the class the site already renders
+/// (for example theme--red). Value and Colour Code are used when the item has no CssClass.
+/// </summary>
+public sealed class DropdownTransformer : IFieldTransformer
+{
+    public string Kind => "dropdown";
+
+    private static readonly string[] ValueFields = ["CssClass", "Value", "Colour Code"];
+
+    public async Task<object?> TransformAsync(
+        SitecoreFieldValue source,
+        FieldTransformContext context,
+        CancellationToken cancellationToken = default)
+    {
+        var id = ContentReferenceTransformer.ParseFirstGuid(source.Value);
+        if (id is null || context.ResolveItemAsync is null)
+            return null;
+
+        var item = await context.ResolveItemAsync(id.Value);
+        if (item is null)
+            return null;
+
+        foreach (var name in ValueFields)
+        {
+            if (item.Fields.TryGetValue(name, out var field) && !string.IsNullOrWhiteSpace(field.Value))
+                return field.Value.Trim();
+        }
+
+        return null;
+    }
+}
+
+/// <summary>
 /// pageMediaLink: handled by the migration engine (it needs the page layout and the DAM);
 /// registered so mappings using it validate. Not called directly.
 /// </summary>
@@ -649,6 +684,7 @@ public static class FieldTransformerRegistry
             ["mediaList"] = new MediaListTransformer(),
             ["mediaUrl"] = new MediaTransformer("mediaUrl"),
             ["mediaUrlList"] = new MediaListTransformer("mediaUrlList"),
+            ["dropdown"] = new DropdownTransformer(),
             ["itemUrl"] = new ItemUrlTransformer(),
             ["pageMediaLink"] = new PageMediaLinkKind(),
             ["childComponents"] = new ChildItemsKind("childComponents"),

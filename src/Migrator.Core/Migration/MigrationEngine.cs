@@ -1052,6 +1052,7 @@ public sealed class MigrationEngine
                 ResolveMediaUrl = mediaId => idMap.GetDamAsset(mediaId)?.Url,
                 RewriteRichTextMediaLinks = options.UseDam,
                 ResolveMediaIdByPathAsync = path => ResolveMediaIdByPathAsync(path, cancellationToken),
+                ResolveItemAsync = id => _sitecore.GetItemByIdAsync(id, cancellationToken),
                 ResolveOrUploadMediaAsync = async mediaId =>
                 {
                     var existing = idMap.GetOptimizelyKey(mediaId);

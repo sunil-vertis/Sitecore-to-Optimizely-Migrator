@@ -17,6 +17,9 @@ public sealed class FieldTransformContext
 
     /// <summary>Sitecore media item id for a media library path (e.g. "/sitecore/media library/Files/x"), or null.</summary>
     public Func<string, Task<Guid?>>? ResolveMediaIdByPathAsync { get; init; }
+
+    /// <summary>Loads a Sitecore item by id. Used to read the lookup item behind a droplink.</summary>
+    public Func<Guid, Task<SitecoreItemDto?>>? ResolveItemAsync { get; init; }
 }
 
 public interface IFieldTransformer

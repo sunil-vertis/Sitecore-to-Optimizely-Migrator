@@ -99,6 +99,7 @@ public sealed class FieldMapping
     /// string | richText | boolean | number | dateTime | link |
     /// contentReference | contentReferenceList | contentArea | media | mediaList |
     /// mediaUrl | mediaUrlList (DAM file(s) in a CMS URL property, which shows them as Media) |
+    /// dropdown (Sitecore droplink → the linked item's CssClass, or Value / Colour Code, for an Optimizely select) |
     /// itemUrl (the item's own site URL, built from its path under <see cref="SiteRoot"/>; "sitecore" is not read)
     /// </summary>
     [JsonPropertyName("kind")]

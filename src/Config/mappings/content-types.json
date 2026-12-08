@@ -2327,7 +2327,7 @@
     {
       "sitecoreTemplateId": "{D0B14F15-D8E7-464C-9DF7-C5CF2717C30C}",
       "sitecoreTemplateName": "Home",
-      "optimizelyContentType": "Page",
+      "optimizelyContentType": "Home",
       "createAs": "page",
       "layoutContentArea": "MainContent",
       "ignoreFields": [
@@ -2338,18 +2338,7 @@
         "ItemVersion",
         "Attributes",
         "NavigationFilter",
-        "MainContent",
-        "RA url",
-        "RTW url",
-        "RVN url",
-        "RAP url",
-        "RHK url",
-        "RKR url",
-        "RMS url",
-        "RNZ url",
-        "RPH url",
-        "RSP url",
-        "RTH url"
+        "MainContent"
       ],
       "fields": [
         {
@@ -8153,6 +8142,134 @@
           "sitecore": "MovieDescription",
           "optimizely": "movieDescription",
           "kind": "richText"
+        }
+      ]
+    },
+    {
+      "sitecoreTemplateId": "{39C7DD16-5B9C-424D-A1F3-25F06BDD6844}",
+      "sitecoreTemplateName": "Home Banner",
+      "optimizelyContentType": "HomeBanner",
+      "createAs": "component",
+      "ignoreFields": [
+        "ItemIcon",
+        "ItemLanguage",
+        "ItemMedialUrl",
+        "ItemUrl",
+        "ItemVersion",
+        "CloneSource",
+        "__Enable item fallback",
+        "__Lock",
+        "__Published By",
+        "__Published",
+        "__Display name",
+        "__Workflow",
+        "__Workflow state",
+        "__Hide version",
+        "__Valid from",
+        "__Valid to",
+        "__Never publish",
+        "__Publish",
+        "__Unpublish",
+        "__Default workflow",
+        "__Masters",
+        "__Insert Rules",
+        "__Subitems Sorting",
+        "__Context Menu",
+        "__Help link",
+        "__Long description",
+        "__Short description",
+        "__Icon",
+        "__Read Only",
+        "__Tracking",
+        "__Thumbnail",
+        "__Preview",
+        "__Style",
+        "__Editor",
+        "__Editors",
+        "__Originator",
+        "__Source",
+        "__Source Item",
+        "__Semantics",
+        "__Reminder date",
+        "__Reminder recipients",
+        "__Reminder text",
+        "__Archive date",
+        "__Archive Version date",
+        "__Facets",
+        "__Personas",
+        "__Boost",
+        "__Boosting Rules",
+        "__Page Level Test Set Definition",
+        "__Content Test",
+        "__Should Not Organize In Bucket",
+        "__Is Bucket",
+        "__Bucketable",
+        "__Bucket Parent Reference",
+        "__Default View",
+        "__Ribbon",
+        "__Enabled Views",
+        "__Hidden"
+      ],
+      "fields": [
+        {
+          "sitecore": "Background Image Desktop",
+          "optimizely": "backgroundImageDesktop",
+          "kind": "media"
+        },
+        {
+          "sitecore": "Background Image Desktop Fixed Height",
+          "optimizely": "componentHeightForDesktop",
+          "kind": "string"
+        },
+        {
+          "sitecore": "Background Image Mobile",
+          "optimizely": "backgroundImageMobile",
+          "kind": "media"
+        },
+        {
+          "sitecore": "Background Image Mobile Fixed Height",
+          "optimizely": "componentHeightForMobile",
+          "kind": "string"
+        },
+        {
+          "sitecore": "Title",
+          "optimizely": "title",
+          "kind": "richText"
+        },
+        {
+          "sitecore": "Sub Title",
+          "optimizely": "subTitle",
+          "kind": "richText"
+        },
+        {
+          "sitecore": "Button Link",
+          "optimizely": "buttonLink",
+          "kind": "link"
+        },
+        {
+          "sitecore": "Button Text",
+          "optimizely": "buttonText",
+          "kind": "string"
+        },
+        {
+          "sitecore": "Theme Colour",
+          "optimizely": "themeColour",
+          "kind": "dropdown"
+        },
+        {
+          "sitecore": "CTA Link",
+          "optimizely": "ctaLink",
+          "kind": "link"
+        },
+        {
+          "sitecore": "CTA Text",
+          "optimizely": "ctaText",
+          "kind": "string"
+        },
+        {
+          "sitecore": "Change Content Position",
+          "optimizely": "changeContentPosition",
+          "kind": "boolean"
         }
       ]
     }

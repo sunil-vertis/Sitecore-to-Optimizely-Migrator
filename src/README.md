@@ -176,7 +176,7 @@ This file is the 1:1 bridge between Sitecore templates and Optimizely content ty
 
 Supported `kind` values:
 
-`string` · `richText` · `boolean` · `number` · `dateTime` · `link` · `contentReference` · `contentReferenceList` · `contentArea` · `media`
+`string` · `richText` · `boolean` · `number` · `dateTime` · `link` · `contentReference` · `contentReferenceList` · `contentArea` · `media` · `dropdown`
 
 ### Mapping rules
 
