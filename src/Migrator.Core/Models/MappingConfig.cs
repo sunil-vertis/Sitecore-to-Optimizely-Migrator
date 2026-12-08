@@ -100,7 +100,9 @@ public sealed class FieldMapping
     /// contentReference | contentReferenceList | contentArea | media | mediaList |
     /// mediaUrl | mediaUrlList (DAM file(s) in a CMS URL property, which shows them as Media) |
     /// dropdown (Sitecore droplink → the linked item's CssClass, or Value / Colour Code, for an Optimizely select) |
-    /// itemUrl (the item's own site URL, built from its path under <see cref="SiteRoot"/>; "sitecore" is not read)
+    /// itemUrl (the item's own site URL, built from its path under <see cref="SiteRoot"/>; "sitecore" is not read) |
+    /// childComponents / childContent (the item's child items, "sitecore" is "(child items)") |
+    /// selectedComponents (the items selected in the Multilist/Treelist "sitecore", as array[component&lt;T&gt;])
     /// </summary>
     [JsonPropertyName("kind")]
     public string Kind { get; set; } = "string";

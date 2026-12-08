@@ -70,9 +70,19 @@ public sealed class ContentListFieldTests : IDisposable
     [Fact]
     public void No_shipped_field_sends_plain_references_to_a_content_list()
     {
-        // Lists of content items need contentArea. The only CMS list of plain Content References mapped
-        // today is LatestNewsEventsList.newsFolderLocation (array[contentReference]).
-        Assert.Equal(["newsFolderLocation"],
-            Shipped().Types.SelectMany(t => t.Fields).Where(f => f.Kind == "contentReferenceList").Select(f => f.Optimizely));
+        // Lists of content items need contentArea. Every field below is a CMS list of plain Content
+        // References (array[contentReference]), checked against the CMS type definitions.
+        string[] plainReferenceLists =
+        [
+            "LatestNewsEventsList.newsFolderLocation", "FeaturedProduct.Products", "RecommendedProducts.products",
+            "RecommendedResources.articles", "RecommendedResources.articleSources", "RecommendedResources.filterByMetatags",
+            "FeaturedArticles.leftColumnArticles", "FeaturedArticles.leftColumnMetaTagFilter",
+            "FeaturedArticles.rightColumnArticles", "FeaturedArticles.rightColumnMetaTagFilter",
+            "ArticleListingConfiguration.containerMetaTagFolder", "CarouselMultiWithArticles.filterByMetatags"
+        ];
+        Assert.Equal(plainReferenceLists.Order(),
+            Shipped().Types
+                .SelectMany(t => t.Fields.Where(f => f.Kind == "contentReferenceList").Select(f => $"{t.OptimizelyContentType}.{f.Optimizely}"))
+                .Distinct().Order());
     }
 }

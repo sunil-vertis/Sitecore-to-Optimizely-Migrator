@@ -1147,9 +1147,12 @@ public sealed class MigrationEngine
     {
         var entries = new List<object>();
         var notMapped = new List<string>();
-        var typed = string.Equals(fieldMap.Kind, "childComponents", StringComparison.OrdinalIgnoreCase);
+        var selected = ChildItemsKind.IsSelected(fieldMap.Kind);
+        var typed = selected || string.Equals(fieldMap.Kind, "childComponents", StringComparison.OrdinalIgnoreCase);
 
-        foreach (var child in await _sitecore.GetChildrenAsync(parent.Id, cancellationToken))
+        foreach (var child in selected
+                     ? await SelectedItemsAsync(parent, fieldMap.Sitecore, cancellationToken)
+                     : await _sitecore.GetChildrenAsync(parent.Id, cancellationToken))
         {
             var map = index.Find(child);
             if (map is null || !string.Equals(map.CreateAs, "component", StringComparison.OrdinalIgnoreCase))
@@ -1174,6 +1177,26 @@ public sealed class MigrationEngine
         notes?.Add($"{fieldMap.Optimizely}: {entries.Count} child item(s)" +
                    (notMapped.Count > 0 ? $"; not mapped, left out: {string.Join(", ", notMapped)}." : "."));
         return entries;
+    }
+
+    /// <summary>selectedComponents: the items selected in a Multilist/Treelist field, in field order.</summary>
+    private async Task<IReadOnlyList<SitecoreItemDto>> SelectedItemsAsync(
+        SitecoreItemDto parent, string fieldName, CancellationToken cancellationToken)
+    {
+        var raw = parent.Fields.FirstOrDefault(kv => string.Equals(kv.Key, fieldName, StringComparison.OrdinalIgnoreCase)).Value;
+        var value = raw?.RawValue ?? raw?.Value;
+        var items = new List<SitecoreItemDto>();
+        if (string.IsNullOrWhiteSpace(value))
+            return items;
+
+        foreach (var part in value.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (Guid.TryParse(part.Trim('{', '}'), out var id) &&
+                await _sitecore.GetItemByIdAsync(id, cancellationToken) is { } selectedItem)
+                items.Add(selectedItem);
+        }
+
+        return items;
     }
 
     /// <summary>The mapped parent whose child-list property holds this item, if any.</summary>

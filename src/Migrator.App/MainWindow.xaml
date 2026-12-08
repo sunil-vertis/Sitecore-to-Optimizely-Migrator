@@ -216,14 +216,15 @@
                        Text="(optional label for ID map)" Margin="0,2" />
 
               <TextBlock Grid.Row="4" Grid.Column="0" Text="Data folder" VerticalAlignment="Center" />
-              <DockPanel Grid.Row="4" Grid.Column="1" Margin="0,4,0,2">
-                <Button x:Name="ScanPageDataButton" DockPanel.Dock="Right" Content="Scan components" Padding="12,2" Margin="8,0,0,0"
-                        ToolTip="Read-only: lists only the components inside the data folder, with their template and Optimizely mapping."
-                        Click="ScanPageData_Click" />
-                <CheckBox x:Name="ScanSubPagesCheck" DockPanel.Dock="Right" Content="Include sub-pages" VerticalAlignment="Center" Margin="8,0,0,0"
-                          ToolTip="Also scan the data folders of every page below the Sitecore path (slow on a large tree)." />
+              <DockPanel Grid.Row="4" Grid.Column="1" Margin="0,2">
+                <Button x:Name="ScanPageDataButton" DockPanel.Dock="Right" Content="Scan components" Padding="10,2"
+                        Margin="6,0,0,0" Click="ScanPageData_Click"
+                        ToolTip="Lists the component templates inside the data folder and the Optimizely type each maps to." />
+                <CheckBox x:Name="ScanSubPagesCheck" DockPanel.Dock="Right" Content="Include sub-pages"
+                          VerticalAlignment="Center" Margin="6,0,0,0"
+                          ToolTip="Also scan the data folders of every page below the Sitecore path." />
                 <TextBox x:Name="PageDataFolderName" Text="Page Data"
-                         ToolTip="Full path of the data folder to scan (e.g. /sitecore/content/.../about-ricoh/Data), or just the folder's name or template name ('Page Data', 'Data') to use the data folder of the page in Sitecore path." />
+                         ToolTip="Data folder name under the Sitecore path (e.g. Page Data or Data), or a full /sitecore/... path to scan only that folder." />
               </DockPanel>
             </Grid>
           </GroupBox>

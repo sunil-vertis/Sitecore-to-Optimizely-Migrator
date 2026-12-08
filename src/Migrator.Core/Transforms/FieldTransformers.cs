@@ -763,6 +763,8 @@ public sealed class PageMediaLinkKind : IFieldTransformer
 /// childComponents is for a list of one component type (array[component&lt;T&gt;]): each entry is
 /// { "properties": { … } }. childContent is for a list of any content (array[content]): each entry is an
 /// inline block { displayName, contentType, properties }. Resolved by the migration engine.
+/// selectedComponents is like childComponents, but the entries are the items selected in the Sitecore
+/// Multilist/Treelist field named by "sitecore" (in that order), e.g. List Icon Mirror's left and right lists.
 /// </summary>
 public sealed class ChildItemsKind(string kind) : IFieldTransformer
 {
@@ -773,7 +775,11 @@ public sealed class ChildItemsKind(string kind) : IFieldTransformer
 
     public static bool Is(string? kind) =>
         string.Equals(kind, "childComponents", StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(kind, "childContent", StringComparison.OrdinalIgnoreCase);
+        string.Equals(kind, "childContent", StringComparison.OrdinalIgnoreCase) ||
+        IsSelected(kind);
+
+    public static bool IsSelected(string? kind) =>
+        string.Equals(kind, "selectedComponents", StringComparison.OrdinalIgnoreCase);
 }
 
 public static class FieldTransformerRegistry
@@ -799,6 +805,7 @@ public static class FieldTransformerRegistry
             ["pageMediaLink"] = new PageMediaLinkKind(),
             ["childComponents"] = new ChildItemsKind("childComponents"),
             ["childContent"] = new ChildItemsKind("childContent"),
+            ["selectedComponents"] = new ChildItemsKind("selectedComponents"),
             ["urlLink"] = new UrlLinkTransformer()
         };
 

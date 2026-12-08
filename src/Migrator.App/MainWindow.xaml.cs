@@ -453,59 +453,71 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>
+    /// Lists the component templates inside the data folder (read-only) and opens the scan window.
+    /// A folder value starting with /sitecore scans only that folder; otherwise it is the data folder
+    /// name under the Sitecore path (and, with "Include sub-pages", under every page below it).
+    /// </summary>
     private async void ScanPageData_Click(object sender, RoutedEventArgs e)
     {
-        var folderName = string.IsNullOrWhiteSpace(PageDataFolderName.Text) ? "Page Data" : PageDataFolderName.Text.Trim();
-        // A full path in the Data folder box means "exactly this folder"; the Sitecore path is not used.
-        var isFolderPath = folderName.StartsWith("/sitecore", StringComparison.OrdinalIgnoreCase);
-        var includeSubPages = !isFolderPath && ScanSubPagesCheck.IsChecked == true;
-        var rootPath = isFolderPath ? folderName : SitecoreSourcePath.Text.Trim();
-        if (rootPath.Length == 0)
+        var root = SitecoreSourcePath.Text.Trim();
+        var folder = PageDataFolderName.Text.Trim();
+        if (folder.Length == 0)
+            folder = "Page Data";
+        var fullFolderPath = folder.StartsWith("/sitecore", StringComparison.OrdinalIgnoreCase);
+        if (!fullFolderPath && root.Length == 0)
         {
-            MessageBox.Show("Enter a Sitecore path first.", "Scan components", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show("Enter a Sitecore path (the page) or a full data folder path.", "Scan components",
+                MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
-        // The mapping is optional here: it only fills the "Optimizely type" column.
         MappingConfig? mapping = null;
-        try { mapping = MappingLoader.LoadFromFile(MappingPath.Text); }
-        catch (Exception ex) { AppendLog($"Scan: mapping not loaded ({ex.Message}); Optimizely type column will be empty."); }
+        try
+        {
+            if (File.Exists(MappingPath.Text))
+                mapping = MappingLoader.LoadFromFile(MappingPath.Text);
+        }
+        catch (Exception ex)
+        {
+            AppendLog($"Mapping not loaded for the scan ({ex.Message}); Optimizely types will show as not mapped.");
+        }
 
         _cts = new CancellationTokenSource();
+        SetBusy(true, "Scanning components...");
         ScanPageDataButton.IsEnabled = false;
+        MigrateButton.IsEnabled = false;
         CancelButton.IsEnabled = true;
-        var what = isFolderPath ? $"data folder {rootPath}"
-            : includeSubPages ? $"'{folderName}' folders of every page under {rootPath}"
-            : $"the '{folderName}' folder of {rootPath}";
-        SetBusy(true, $"Scanning {what}...");
-        AppendLog($"Scan: {what} (read-only).");
+
         try
         {
             var (http, client) = CreateSitecoreClient(ReadSitecoreSettings());
-            using (http)
+            using var _http = http;
+            var scanner = new PageDataScanner(client);
+            var progress = new Progress<string>(message =>
             {
-                var progress = new Progress<string>(m => { AppendLog(m); StatusText.Text = m; });
-                var scanner = new PageDataScanner(client);
-                var result = isFolderPath
-                    ? await scanner.ScanFolderAsync(rootPath, mapping, progress, _cts.Token)
-                    : await scanner.ScanAsync(rootPath, folderName, mapping, progress, _cts.Token, includeSubPages);
+                AppendLog(message);
+                StatusText.Text = message;
+            });
 
-                var templates = result.Summary;
-                AppendLog($"Scan done: {result.FolderCount} folders, {result.Components.Count} components, " +
-                          $"{templates.Count} templates ({templates.Count(t => t.OptimizelyType == PageDataScanner.NotMapped)} not mapped).");
-                StatusText.Text = "Scan completed";
+            var includeSubPages = ScanSubPagesCheck.IsChecked == true;
+            var result = fullFolderPath
+                ? await scanner.ScanFolderAsync(folder, mapping, progress, _cts.Token)
+                : await scanner.ScanAsync(root, folder, mapping, progress, _cts.Token, includeSubPages);
 
-                if (result.FolderCount == 0)
-                {
-                    MessageBox.Show(
-                        $"'{rootPath}' has no data folder named (or with template) '{folderName}'.\n\n" +
-                        "Put the page's path in Sitecore path, or paste the data folder's full path into the Data folder box.",
-                        "Scan components", MessageBoxButton.OK, MessageBoxImage.Information);
-                    return;
-                }
-
-                new PageDataScanWindow(result, rootPath, folderName, AppendLog) { Owner = this }.Show();
+            var scanned = fullFolderPath ? folder : root;
+            if (result.FolderCount == 0)
+            {
+                AppendLog($"No '{folder}' folder found under {root}.");
+                MessageBox.Show($"No '{folder}' folder found under:\n{root}", "Scan components",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                StatusText.Text = "Ready";
+                return;
             }
+
+            AppendLog($"Scan done: {result.FolderCount} folder(s), {result.Components.Count} components, {result.Summary.Count} templates.");
+            StatusText.Text = "Scan done";
+            new PageDataScanWindow(result, scanned, folder, AppendLog) { Owner = this }.Show();
         }
         catch (OperationCanceledException)
         {
@@ -515,12 +527,13 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             AppendLog($"Scan error: {ex.Message}");
-            StatusText.Text = "Scan error";
-            MessageBox.Show(ex.Message, "Scan components", MessageBoxButton.OK, MessageBoxImage.Error);
+            StatusText.Text = "Error";
+            MessageBox.Show(ex.Message, "Scan failed", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
             ScanPageDataButton.IsEnabled = true;
+            MigrateButton.IsEnabled = true;
             CancelButton.IsEnabled = false;
             SetBusy(false);
             _cts?.Dispose();
