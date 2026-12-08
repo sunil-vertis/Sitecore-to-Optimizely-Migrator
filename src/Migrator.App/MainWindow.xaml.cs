@@ -453,6 +453,81 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void ScanPageData_Click(object sender, RoutedEventArgs e)
+    {
+        var folderName = string.IsNullOrWhiteSpace(PageDataFolderName.Text) ? "Page Data" : PageDataFolderName.Text.Trim();
+        // A full path in the Data folder box means "exactly this folder"; the Sitecore path is not used.
+        var isFolderPath = folderName.StartsWith("/sitecore", StringComparison.OrdinalIgnoreCase);
+        var includeSubPages = !isFolderPath && ScanSubPagesCheck.IsChecked == true;
+        var rootPath = isFolderPath ? folderName : SitecoreSourcePath.Text.Trim();
+        if (rootPath.Length == 0)
+        {
+            MessageBox.Show("Enter a Sitecore path first.", "Scan components", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        // The mapping is optional here: it only fills the "Optimizely type" column.
+        MappingConfig? mapping = null;
+        try { mapping = MappingLoader.LoadFromFile(MappingPath.Text); }
+        catch (Exception ex) { AppendLog($"Scan: mapping not loaded ({ex.Message}); Optimizely type column will be empty."); }
+
+        _cts = new CancellationTokenSource();
+        ScanPageDataButton.IsEnabled = false;
+        CancelButton.IsEnabled = true;
+        var what = isFolderPath ? $"data folder {rootPath}"
+            : includeSubPages ? $"'{folderName}' folders of every page under {rootPath}"
+            : $"the '{folderName}' folder of {rootPath}";
+        SetBusy(true, $"Scanning {what}...");
+        AppendLog($"Scan: {what} (read-only).");
+        try
+        {
+            var (http, client) = CreateSitecoreClient(ReadSitecoreSettings());
+            using (http)
+            {
+                var progress = new Progress<string>(m => { AppendLog(m); StatusText.Text = m; });
+                var scanner = new PageDataScanner(client);
+                var result = isFolderPath
+                    ? await scanner.ScanFolderAsync(rootPath, mapping, progress, _cts.Token)
+                    : await scanner.ScanAsync(rootPath, folderName, mapping, progress, _cts.Token, includeSubPages);
+
+                var templates = result.Summary;
+                AppendLog($"Scan done: {result.FolderCount} folders, {result.Components.Count} components, " +
+                          $"{templates.Count} templates ({templates.Count(t => t.OptimizelyType == PageDataScanner.NotMapped)} not mapped).");
+                StatusText.Text = "Scan completed";
+
+                if (result.FolderCount == 0)
+                {
+                    MessageBox.Show(
+                        $"'{rootPath}' has no data folder named (or with template) '{folderName}'.\n\n" +
+                        "Put the page's path in Sitecore path, or paste the data folder's full path into the Data folder box.",
+                        "Scan components", MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+
+                new PageDataScanWindow(result, rootPath, folderName, AppendLog) { Owner = this }.Show();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            AppendLog("Scan cancelled.");
+            StatusText.Text = "Cancelled";
+        }
+        catch (Exception ex)
+        {
+            AppendLog($"Scan error: {ex.Message}");
+            StatusText.Text = "Scan error";
+            MessageBox.Show(ex.Message, "Scan components", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            ScanPageDataButton.IsEnabled = true;
+            CancelButton.IsEnabled = false;
+            SetBusy(false);
+            _cts?.Dispose();
+            _cts = null;
+        }
+    }
+
     private void Cancel_Click(object sender, RoutedEventArgs e)
     {
         _cts?.Cancel();

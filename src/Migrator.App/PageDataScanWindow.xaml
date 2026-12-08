@@ -1,0 +1,47 @@
+<Window x:Class="Migrator.App.PageDataScanWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Components in data folders"
+        Height="620" Width="1150"
+        WindowStartupLocation="CenterOwner">
+  <DockPanel Margin="10">
+    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+        <Button Content="Export summary CSV" Padding="12,4" Click="ExportSummary_Click" />
+        <Button Content="Export all components CSV" Padding="12,4" Margin="8,0,0,0" Click="ExportComponents_Click" />
+      </StackPanel>
+      <TextBlock x:Name="HeaderText" VerticalAlignment="Center" TextWrapping="Wrap" />
+    </DockPanel>
+
+    <TabControl>
+      <TabItem Header="Distinct templates">
+        <DataGrid x:Name="SummaryGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                  CanUserAddRows="False" HeadersVisibility="Column">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="Template" Binding="{Binding TemplateName}" Width="180" />
+            <DataGridTextColumn Header="Count" Binding="{Binding Count}" Width="60" />
+            <DataGridTextColumn Header="Optimizely type" Binding="{Binding OptimizelyType}" Width="170" />
+            <DataGridTextColumn Header="Template ID" Binding="{Binding TemplateId}" Width="260" />
+            <DataGridTextColumn Header="Template path" Binding="{Binding TemplatePath}" Width="*" />
+            <DataGridTextColumn Header="Example item" Binding="{Binding ExamplePath}" Width="*" />
+          </DataGrid.Columns>
+        </DataGrid>
+      </TabItem>
+      <TabItem Header="All components">
+        <DataGrid x:Name="ComponentsGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                  CanUserAddRows="False" HeadersVisibility="Column">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="Page" Binding="{Binding Page}" Width="*" />
+            <DataGridTextColumn Header="Component" Binding="{Binding Component}" Width="160" />
+            <DataGridTextColumn Header="Template" Binding="{Binding TemplateName}" Width="160" />
+            <DataGridTextColumn Header="Optimizely type" Binding="{Binding OptimizelyType}" Width="150" />
+            <DataGridTextColumn Header="Template ID" Binding="{Binding TemplateId}" Width="250" />
+            <DataGridTextColumn Header="Template path" Binding="{Binding TemplatePath}" Width="*" />
+            <DataGridTextColumn Header="Item path" Binding="{Binding ItemPath}" Width="*" />
+            <DataGridTextColumn Header="Item ID" Binding="{Binding ItemId}" Width="250" />
+          </DataGrid.Columns>
+        </DataGrid>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>
