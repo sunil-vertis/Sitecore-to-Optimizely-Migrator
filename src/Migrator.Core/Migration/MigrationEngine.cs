@@ -1053,6 +1053,7 @@ public sealed class MigrationEngine
                 RewriteRichTextMediaLinks = options.UseDam,
                 ResolveMediaIdByPathAsync = path => ResolveMediaIdByPathAsync(path, cancellationToken),
                 ResolveItemAsync = id => _sitecore.GetItemByIdAsync(id, cancellationToken),
+                ResolveItemByPathAsync = path => _sitecore.GetItemByPathAsync(path, cancellationToken),
                 ResolveOrUploadMediaAsync = async mediaId =>
                 {
                     var existing = idMap.GetOptimizelyKey(mediaId);
@@ -1190,10 +1191,10 @@ public sealed class MigrationEngine
         new(StringComparer.OrdinalIgnoreCase) { "media", "mediaList", "contentReference", "contentReferenceList" };
 
     /// <summary>
-    /// CMS (SaaS) Content Reference properties only accept cms://content/&lt;key&gt; through the REST API;
-    /// a DAM asset reference (graph://cmp/…) is rejected with 400 and would fail the whole item.
-    /// The file is still in the DAM; the field is left out and the item's message says so.
-    /// (URL properties do accept the DAM reference: see urlLink / pageMediaLink.)
+    /// A DAM image in a Content Reference property is written as cms://content/DamImageSource/{id}.
+    /// graph://cmp/… is rejected with 400 ("Could not read value as contentReference").
+    /// Other DAM files (video, PDF) still cannot be set on a Content Reference and are left out.
+    /// URL properties keep the graph:// reference (see urlLink / mediaUrl).
     /// </summary>
     private static object? WithoutDamReferencesInContentReference(FieldMapping fieldMap, object? value, List<string>? notes)
     {
@@ -1201,24 +1202,42 @@ public sealed class MigrationEngine
             return value;
 
         if (value is string single)
-        {
-            if (!ContentReferenceFormat.IsDamReference(single))
-                return value;
-            notes?.Add($"{fieldMap.Optimizely}: DAM file not set (CMS Content Reference fields do not accept DAM files through the API).");
-            return null;
-        }
+            return RewriteContentReference(fieldMap, [single], notes) is { Count: > 0 } one ? one[0] : null;
 
         if (value is IEnumerable<string> list)
         {
-            var all = list.ToList();
-            var kept = all.Where(v => !ContentReferenceFormat.IsDamReference(v)).ToList();
-            if (kept.Count == all.Count)
-                return value;
-            notes?.Add($"{fieldMap.Optimizely}: {all.Count - kept.Count} DAM file(s) not set (CMS Content Reference fields do not accept DAM files through the API).");
+            var kept = RewriteContentReference(fieldMap, list, notes);
             return kept.Count == 0 ? null : kept;
         }
 
         return value;
+    }
+
+    private static List<string> RewriteContentReference(FieldMapping fieldMap, IEnumerable<string> values, List<string>? notes)
+    {
+        var kept = new List<string>();
+        var dropped = 0;
+        foreach (var value in values)
+        {
+            var image = DamReference.AsImageContentReference(value);
+            if (image is not null)
+            {
+                kept.Add(image);
+                continue;
+            }
+
+            if (ContentReferenceFormat.IsDamReference(value))
+            {
+                dropped++;
+                continue;
+            }
+
+            kept.Add(value);
+        }
+
+        if (dropped > 0)
+            notes?.Add($"{fieldMap.Optimizely}: {dropped} DAM file(s) not set (only DAM images can be linked on a Content Reference).");
+        return kept;
     }
 
     private sealed record LayoutResult(List<object> Items, string Summary);

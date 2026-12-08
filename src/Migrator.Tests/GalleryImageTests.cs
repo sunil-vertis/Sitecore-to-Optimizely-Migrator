@@ -81,13 +81,16 @@ public sealed class GalleryImageTests : IDisposable
         Assert.Equal(true, block.Properties["featured"]);
         var asset = Assert.Single(_dam.AssetsWithGuid(_photo.Id));
         Assert.Equal($"graph://cmp/cmp_PublicRawFileAsset/{asset.Id}", block.Properties["imageLink"]);
-        // The linked page is not migrated, so the text link is left empty rather than pointing at Sitecore.
-        Assert.False(block.Properties.ContainsKey("textLink"));
+        // The linked page is not in Sitecore, so the text link points at the site home.
+        Assert.Equal("/", block.Properties["textLink"]);
     }
 
     [Fact]
     public async Task Text_link_points_to_the_migrated_page()
     {
+        _sitecore.Items.Add(new SitecoreItemDto(
+            _servicePage, "/sitecore/content/Ricoh/RA/home/services/it-services", "it-services", "IT Services",
+            Guid.NewGuid(), "Page", "en", new Dictionary<string, SitecoreFieldValue>(), []));
         using (var store = new IdMapStore(_dbPath))
             store.Upsert(new IdMapEntry
             {

@@ -20,6 +20,9 @@ public sealed class FieldTransformContext
 
     /// <summary>Loads a Sitecore item by id. Used to read the lookup item behind a droplink.</summary>
     public Func<Guid, Task<SitecoreItemDto?>>? ResolveItemAsync { get; init; }
+
+    /// <summary>Loads a Sitecore item by path, for example the site home item.</summary>
+    public Func<string, Task<SitecoreItemDto?>>? ResolveItemByPathAsync { get; init; }
 }
 
 public interface IFieldTransformer

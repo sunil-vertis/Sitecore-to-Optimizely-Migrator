@@ -80,7 +80,10 @@ public sealed class FakeDam : IDamClient
     public Task<DamAssetResult> UploadAssetAsync(string fileName, string contentType, byte[] data, string title, string? folderId, CancellationToken cancellationToken = default)
     {
         Uploads++;
-        var a = new Asset { Id = $"asset-{++_next}", FolderId = folderId, Title = title };
+        var type = contentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase) ? "image"
+            : contentType.StartsWith("video/", StringComparison.OrdinalIgnoreCase) ? "video"
+            : "raw_file";
+        var a = new Asset { Id = $"asset-{++_next}", FolderId = folderId, Title = title, Type = type };
         Assets[a.Id] = a;
         return Task.FromResult(ToResult(a));
     }
@@ -151,12 +154,12 @@ public sealed class FakeSitecore : ISitecoreClient
     public List<SitecoreItemDto> Items { get; } = [];
     public int Downloads { get; private set; }
 
-    public SitecoreItemDto AddMedia(string path, Guid? id = null)
+    public SitecoreItemDto AddMedia(string path, Guid? id = null, string mimeType = "application/pdf")
     {
         var name = path[(path.LastIndexOf('/') + 1)..];
         var item = new SitecoreItemDto(
-            id ?? Guid.NewGuid(), path, name, name, Guid.NewGuid(), "Pdf", "en",
-            new Dictionary<string, SitecoreFieldValue>(), [], IsMediaItem: true, MimeType: "application/pdf");
+            id ?? Guid.NewGuid(), path, name, name, Guid.NewGuid(), "Image", "en",
+            new Dictionary<string, SitecoreFieldValue>(), [], IsMediaItem: true, MimeType: mimeType);
         Items.Add(item);
         return item;
     }
@@ -194,7 +197,11 @@ public sealed class FakeSitecore : ISitecoreClient
     {
         Downloads++;
         var item = Items.First(i => i.Id == mediaItemId);
-        return Task.FromResult<SitecoreMediaBinary?>(new SitecoreMediaBinary(mediaItemId, item.Name + ".pdf", "application/pdf", [1, 2, 3]));
+        var mime = string.IsNullOrWhiteSpace(item.MimeType) ? "application/pdf" : item.MimeType;
+        var extension = mime.Equals("image/jpeg", StringComparison.OrdinalIgnoreCase) ? ".jpg"
+            : mime.Equals("image/png", StringComparison.OrdinalIgnoreCase) ? ".png"
+            : ".pdf";
+        return Task.FromResult<SitecoreMediaBinary?>(new SitecoreMediaBinary(mediaItemId, item.Name + extension, mime, [1, 2, 3]));
     }
 
     public Task<SitecoreFlattenedTemplate?> GetFlattenedTemplateAsync(Guid templateId, CancellationToken cancellationToken = default) =>

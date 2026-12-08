@@ -231,9 +231,14 @@ public sealed class LinkTransformer : IFieldTransformer
             if (Guid.TryParse(idAttr?.Trim('{', '}'), out var parsedId))
                 linkedId = parsedId;
 
+            if (string.Equals(linkType, "internal", StringComparison.OrdinalIgnoreCase))
+            {
+                var pageLink = await ResolveInternalPageAsync(linkedId, url, context);
+                return BuildLink(pageLink.Url, text, target, title, pageLink.ContentKey);
+            }
+
             if (linkedId is not null &&
-                (string.Equals(linkType, "internal", StringComparison.OrdinalIgnoreCase) ||
-                 string.Equals(linkType, "media", StringComparison.OrdinalIgnoreCase)))
+                string.Equals(linkType, "media", StringComparison.OrdinalIgnoreCase))
             {
                 contentKey = context.ResolveOptimizelyKey(linkedId.Value);
                 if (string.IsNullOrEmpty(contentKey) &&
@@ -322,6 +327,91 @@ public sealed class LinkTransformer : IFieldTransformer
             link["target"] = target;
 
         return link.Count == 0 ? null : link;
+    }
+
+    internal readonly record struct PageLink(string? Url, string? ContentKey);
+
+    /// <summary>
+    /// Internal page link. Sitecore often stores only the item id, with an empty url, so the link
+    /// used to be dropped. A migrated page becomes cms://content/{key}. A page that still exists
+    /// but is not migrated yet keeps its public path. A page that is not in Sitecore points at the site home.
+    /// </summary>
+    internal static async Task<PageLink> ResolveInternalPageAsync(Guid? id, string? xmlUrl, FieldTransformContext context)
+    {
+        if (context.ResolveItemAsync is null)
+        {
+            var known = id is null ? null : ContentKeyUnlessDam(context.ResolveOptimizelyKey(id.Value));
+            return new PageLink(ContentReferenceFormat.Format(known), known);
+        }
+
+        if (id is null || await context.ResolveItemAsync(id.Value) is not { } page)
+            return await HomePageLinkAsync(context);
+
+        var contentKey = ContentKeyUnlessDam(context.ResolveOptimizelyKey(page.Id));
+        var cmsUrl = ContentReferenceFormat.Format(contentKey);
+        if (!string.IsNullOrEmpty(cmsUrl))
+            return new PageLink(cmsUrl, contentKey);
+
+        var publicUrl = ItemUrlTransformer.UrlFor(page.Path, SiteHomePath(page.Path));
+        if (!string.IsNullOrEmpty(publicUrl))
+            return new PageLink(publicUrl, null);
+
+        return IsSitecorePath(xmlUrl) ? new PageLink(null, null) : new PageLink(BlankToNull(xmlUrl), null);
+    }
+
+    private static async Task<PageLink> HomePageLinkAsync(FieldTransformContext context)
+    {
+        var contentKey = await HomeContentKeyAsync(context);
+        return new PageLink(ContentReferenceFormat.Format(contentKey) ?? "/", contentKey);
+    }
+
+    private static string? ContentKeyUnlessDam(string? key) =>
+        string.IsNullOrWhiteSpace(key) || ContentReferenceFormat.IsDamReference(key) ? null : key;
+
+    private static string? BlankToNull(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
+
+    private static bool IsSitecorePath(string? url) =>
+        url is not null && url.Trim().StartsWith("/sitecore/", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Site home is the <c>home</c> item under the site, including for datasource items that live
+    /// under <c>/sitecore/content/Ricoh/{site}/Data</c>.
+    /// </summary>
+    internal static string? SiteHomePath(string itemPath)
+    {
+        if (string.IsNullOrWhiteSpace(itemPath))
+            return null;
+
+        var parts = itemPath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        for (var i = 0; i < parts.Length; i++)
+        {
+            if (parts[i].Equals("home", StringComparison.OrdinalIgnoreCase))
+                return "/" + string.Join('/', parts.Take(i + 1));
+        }
+
+        if (parts.Length >= 4 &&
+            parts[0].Equals("sitecore", StringComparison.OrdinalIgnoreCase) &&
+            parts[1].Equals("content", StringComparison.OrdinalIgnoreCase) &&
+            parts[2].Equals("Ricoh", StringComparison.OrdinalIgnoreCase))
+        {
+            return $"/sitecore/content/Ricoh/{parts[3]}/home";
+        }
+
+        return null;
+    }
+
+    private static async Task<string?> HomeContentKeyAsync(FieldTransformContext context)
+    {
+        var path = SiteHomePath(context.Item.Path);
+        if (path is null || context.ResolveItemByPathAsync is null)
+            return null;
+
+        var home = await context.ResolveItemByPathAsync(path);
+        if (home is null)
+            return null;
+
+        var key = context.ResolveOptimizelyKey(home.Id);
+        return string.IsNullOrWhiteSpace(key) ? null : key;
     }
 }
 
@@ -450,6 +540,26 @@ public static class DamReference
         "video" => "cmp_PublicVideoAsset",
         _ => "cmp_PublicRawFileAsset"
     };
+
+    /// <summary>
+    /// Content Reference value the CMS REST API accepts for a DAM image.
+    /// <c>graph://cmp/cmp_PublicImageAsset/{id}</c> is what Graph returns, and the API rejects it
+    /// ("Could not read value as contentReference"). The value that links the asset is
+    /// <c>cms://content/DamImageSource/{id}</c>.
+    /// </summary>
+    public static string? AsImageContentReference(string? reference)
+    {
+        const string marker = Prefix + "cmp_PublicImageAsset/";
+        if (string.IsNullOrWhiteSpace(reference) ||
+            !reference.StartsWith(marker, StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        var id = reference[marker.Length..].Trim().Trim('/');
+        var cut = id.IndexOfAny(['?', '#']);
+        if (cut >= 0)
+            id = id[..cut];
+        return id.Length == 0 ? null : $"cms://content/DamImageSource/{id}";
+    }
 }
 
 /// <summary>
@@ -580,7 +690,7 @@ public sealed class UrlLinkTransformer : IFieldTransformer
             case "media":
                 return id is null ? null : ContentReferenceFormat.Format(await MediaTransformer.ResolveMediaKeyAsync(id.Value, context));
             case "internal":
-                return id is null ? null : ContentReferenceFormat.Format(context.ResolveOptimizelyKey(id.Value));
+                return (await LinkTransformer.ResolveInternalPageAsync(id, url, context)).Url;
             case "mailto":
                 return url.Length == 0 ? null : url.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase) ? url : "mailto:" + url;
             case "anchor":

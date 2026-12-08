@@ -80,13 +80,41 @@ public sealed class ContentReferenceDamTests : IDisposable
         Assert.Equal("Pro 8400S", created.Properties["modelDisplayName"]);
         Assert.False(created.Properties.ContainsKey("mainImage"));
         Assert.False(created.Properties.ContainsKey("images"));
-        Assert.Contains("mainImage: DAM file not set", item.Message);
+        Assert.Contains("mainImage: 1 DAM file(s) not set", item.Message);
         Assert.Contains("images: 2 DAM file(s) not set", item.Message);
 
         // The images are still in the DAM, once each.
         Assert.Single(_dam.AssetsWithGuid(image.Id));
         Assert.Single(_dam.AssetsWithGuid(other.Id));
         Assert.Equal(2, _dam.Uploads);
+    }
+
+    [Fact]
+    public async Task Image_content_references_link_the_DAM_image()
+    {
+        var image = _sitecore.AddMedia("/sitecore/media library/Images/Banners/hero.jpg", mimeType: "image/jpeg");
+        var other = _sitecore.AddMedia("/sitecore/media library/Images/Banners/hero-mobile.jpg", mimeType: "image/jpeg");
+        var path = Root + "/home-banner";
+        _sitecore.AddItem(path, "mvp_SitecoreProduct", ProductTemplate, new()
+        {
+            ["ModelDisplayName"] = "Hero",
+            ["MainImage"] = $"""<link linktype="media" id="{image.Id:B}" />""",
+            ["Images"] = $"{other.Id:B}"
+        });
+
+        var r = await RunAsync(path);
+
+        var created = Assert.Single(_cms.Created);
+        var main = Assert.Single(_dam.AssetsWithGuid(image.Id));
+        var mobile = Assert.Single(_dam.AssetsWithGuid(other.Id));
+        Assert.Equal("image", main.Type);
+        Assert.Equal($"cms://content/DamImageSource/{main.Id}", created.Properties["mainImage"]);
+        Assert.Equal(
+            [$"cms://content/DamImageSource/{mobile.Id}"],
+            Assert.IsAssignableFrom<IEnumerable<string>>(created.Properties["images"]));
+        var item = r.Items.Single(i => i.SitecorePath == path);
+        Assert.Equal(MigrationItemStatus.Created, item.Status);
+        Assert.DoesNotContain("not set", item.Message ?? "");
     }
 
     [Fact]
