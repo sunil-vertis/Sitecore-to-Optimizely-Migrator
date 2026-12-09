@@ -48,6 +48,7 @@ public sealed class MigrationEngine
         MigrationOptions options,
         CancellationToken cancellationToken = default)
     {
+        _containerChildren.Clear();
         var result = new MigrationRunResult
         {
             DryRun = options.DryRun,
@@ -158,6 +159,8 @@ public sealed class MigrationEngine
             result.FinishedAt = DateTimeOffset.UtcNow;
             return result;
         }
+        MapSourceItemToContainer(ordered, options, index, idMap);
+
         Report(options.UseDam
             ? $"Pass A — media to DAM ({mediaItems.Count} item(s))..."
             : $"Pass A — media ({mediaItems.Count} item(s))...");
@@ -225,12 +228,16 @@ public sealed class MigrationEngine
             try
             {
                 var properties = await BuildPropertiesAsync(item, typeMap, index, idMap, options, cancellationToken);
-                await _optimizely.UpdateContentAsync(
-                    existing.OptimizelyKey,
-                    options.Optimizely.Locale,
-                    item.DisplayName,
+                await SaveDroppingMissingReferencesAsync(
+                    () => _optimizely.UpdateContentAsync(
+                        existing.OptimizelyKey,
+                        options.Optimizely.Locale,
+                        item.DisplayName,
+                        properties,
+                        cancellationToken),
                     properties,
-                    cancellationToken);
+                    null,
+                    item.Path);
 
                 result.Items.Add(new MigrationItemResult
                 {
@@ -887,6 +894,47 @@ public sealed class MigrationEngine
 
         try
         {
+            // Not in the id map (for example the id map was cleared or is from another machine):
+            // reuse an item with the same type and name that already exists in the target container.
+            if (string.IsNullOrEmpty(existingKey))
+            {
+                var found = await FindExistingInContainerAsync(item, typeMap, byId, index, idMap, options, cancellationToken);
+                if (found is not null)
+                {
+                    existingKey = found;
+                    idMap.Upsert(new IdMapEntry
+                    {
+                        SitecoreItemId = item.Id,
+                        OptimizelyKey = found,
+                        ContentType = typeMap.OptimizelyContentType,
+                        SourcePath = item.Path,
+                        TargetPath = options.Paths.OptimizelyTargetPathLabel,
+                        UpdatedAt = DateTimeOffset.UtcNow
+                    });
+                    Report($"Found existing {typeMap.OptimizelyContentType} for {item.Path} → {found}; not creating it again.");
+                }
+            }
+
+            // An item that would be skipped is not sent to the CMS, so check it still exists:
+            // if it was deleted (for example its parent page was deleted), create it again.
+            if (!string.IsNullOrEmpty(existingKey) && (isFolder || !options.OverwriteExisting)
+                && !await _optimizely.ContentExistsAsync(existingKey, cancellationToken))
+            {
+                _log.Warning("Mapped Opti key {Key} for {Path} was deleted in the CMS; creating it again", existingKey, item.Path);
+                idMap.Remove(item.Id);
+                existingKey = await FindExistingInContainerAsync(item, typeMap, byId, index, idMap, options, cancellationToken);
+                if (existingKey is not null)
+                    idMap.Upsert(new IdMapEntry
+                    {
+                        SitecoreItemId = item.Id,
+                        OptimizelyKey = existingKey,
+                        ContentType = typeMap.OptimizelyContentType,
+                        SourcePath = item.Path,
+                        TargetPath = options.Paths.OptimizelyTargetPathLabel,
+                        UpdatedAt = DateTimeOffset.UtcNow
+                    });
+            }
+
             if (!string.IsNullOrEmpty(existingKey) && (isFolder || !options.OverwriteExisting))
             {
                 return new MigrationItemResult
@@ -915,12 +963,18 @@ public sealed class MigrationEngine
 
                 try
                 {
-                    var updated = await _optimizely.UpdateContentAsync(
-                        existingKey,
-                        options.Optimizely.Locale,
-                        item.DisplayName,
+                    var key = existingKey;
+                    var updated = await SaveDroppingMissingReferencesAsync(
+                        () => _optimizely.UpdateContentAsync(
+                            key,
+                            options.Optimizely.Locale,
+                            item.DisplayName,
+                            properties,
+                            cancellationToken),
                         properties,
-                        cancellationToken);
+                        notes,
+                        item.Path);
+                    noteText = notes.Count == 0 ? "" : " " + string.Join(" ", notes);
 
                     idMap.Upsert(new IdMapEntry
                     {
@@ -956,15 +1010,20 @@ public sealed class MigrationEngine
                 }
             }
 
-            var created = await _optimizely.CreateContentAsync(new OptimizelyCreateContentRequest
-            {
-                ContentType = typeMap.OptimizelyContentType,
-                Container = containerKey,
-                DisplayName = string.IsNullOrWhiteSpace(item.DisplayName) ? item.Name : item.DisplayName,
-                Locale = options.Optimizely.Locale,
-                Properties = properties,
-                IsFolder = isFolder
-            }, cancellationToken);
+            var created = await SaveDroppingMissingReferencesAsync(
+                () => _optimizely.CreateContentAsync(new OptimizelyCreateContentRequest
+                {
+                    ContentType = typeMap.OptimizelyContentType,
+                    Container = containerKey,
+                    DisplayName = string.IsNullOrWhiteSpace(item.DisplayName) ? item.Name : item.DisplayName,
+                    Locale = options.Optimizely.Locale,
+                    Properties = properties,
+                    IsFolder = isFolder
+                }, cancellationToken),
+                properties,
+                notes,
+                item.Path);
+            noteText = notes.Count == 0 ? "" : " " + string.Join(" ", notes);
 
             idMap.Upsert(new IdMapEntry
             {
@@ -1571,12 +1630,193 @@ public sealed class MigrationEngine
         return rootContainerKey;
     }
 
+    private readonly Dictionary<string, IReadOnlyList<OptimizelyChildItem>> _containerChildren = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Key of an item that already exists in the target container with the same content type and the same
+    /// display name (or URL segment) and that no other Sitecore item is mapped to. Null when there is none.
+    /// </summary>
+    private async Task<string?> FindExistingInContainerAsync(
+        SitecoreItemDto item,
+        TypeMapping typeMap,
+        IReadOnlyDictionary<Guid, SitecoreItemDto> byId,
+        MappingIndex index,
+        IdMapStore idMap,
+        MigrationOptions options,
+        CancellationToken cancellationToken)
+    {
+        var container = string.IsNullOrWhiteSpace(typeMap.TargetContainerKey)
+            ? ResolveContainerKey(item, byId, idMap, index, options.Paths.OptimizelyTargetContainerKey)
+            : typeMap.TargetContainerKey.Trim();
+        if (string.IsNullOrWhiteSpace(container))
+            return null;
+
+        if (!_containerChildren.TryGetValue(container, out var children))
+        {
+            try
+            {
+                children = await _optimizely.GetChildrenAsync(container, options.Optimizely.Locale, cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _log.Warning(ex, "Could not list items in container {Container}; existing items are not checked", container);
+                children = [];
+            }
+            _containerChildren[container] = children;
+        }
+
+        var displayName = (string.IsNullOrWhiteSpace(item.DisplayName) ? item.Name : item.DisplayName).Trim();
+        var segment = item.Name.Trim().Replace(' ', '-');
+        return children
+            .Where(c => string.Equals(c.ContentType, typeMap.OptimizelyContentType, StringComparison.OrdinalIgnoreCase))
+            .Where(c => string.Equals(c.DisplayName?.Trim(), displayName, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(c.RouteSegment, segment, StringComparison.OrdinalIgnoreCase))
+            .Select(c => c.Key)
+            .FirstOrDefault(key => !idMap.IsOptimizelyKeyMapped(key));
+    }
+
+    /// <summary>
+    /// "Container is the source page": the Sitecore path item is the container itself, so it is mapped
+    /// to the container key instead of being created again inside it. Its sub-pages then go directly
+    /// into the container (see <see cref="ResolveContainerKey"/>).
+    /// </summary>
+    private void MapSourceItemToContainer(
+        IReadOnlyList<SitecoreItemDto> ordered,
+        MigrationOptions options,
+        MappingIndex index,
+        IdMapStore idMap)
+    {
+        var paths = options.Paths;
+        if (!paths.SourceIsContainer || paths.SingleItemOnly || paths.FirstLevelChildrenOnly)
+            return;
+
+        var container = paths.OptimizelyTargetContainerKey?.Trim();
+        if (string.IsNullOrEmpty(container))
+            return;
+
+        var sourcePath = paths.SitecoreSourcePath.TrimEnd('/');
+        var root = ordered.FirstOrDefault(i => string.Equals(i.Path.TrimEnd('/'), sourcePath, StringComparison.OrdinalIgnoreCase));
+        if (root is null)
+            return;
+
+        var previous = idMap.GetOptimizelyKey(root.Id);
+        if (string.Equals(previous, container, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        if (options.DryRun)
+        {
+            Report($"Dry-run: {root.Path} would use the container {container} as its page (not created again).");
+            return;
+        }
+
+        idMap.Upsert(new IdMapEntry
+        {
+            SitecoreItemId = root.Id,
+            OptimizelyKey = container,
+            ContentType = index.Find(root)?.OptimizelyContentType ?? string.Empty,
+            SourcePath = root.Path,
+            TargetPath = paths.OptimizelyTargetPathLabel,
+            UpdatedAt = DateTimeOffset.UtcNow
+        });
+        Report(string.IsNullOrEmpty(previous)
+            ? $"{root.Path} uses the container {container} as its page; sub-pages go directly in it."
+            : $"{root.Path} now uses the container {container} as its page (was {previous}); sub-pages go directly in it.");
+    }
+
+    private static readonly Regex MissingReferencePattern =
+        new(@"Referenced content '([^'\\]+)' does not exist", RegexOptions.Compiled);
+
+    /// <summary>
+    /// Saves, and if the CMS rejects references it does not know (for example a DAM image
+    /// "cms://content/DamImageSource/… does not exist"), removes only those references and saves again,
+    /// so the item is still created with its other content.
+    /// </summary>
+    private async Task<OptimizelyContentResult> SaveDroppingMissingReferencesAsync(
+        Func<Task<OptimizelyContentResult>> save,
+        Dictionary<string, object?> properties,
+        List<string>? notes,
+        string path)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                return await save();
+            }
+            catch (Exception ex) when (attempt < 3 && MissingReferences(ex.Message) is { Count: > 0 } missing)
+            {
+                if (RemoveReferences(properties, missing) == 0)
+                    throw;
+
+                _log.Warning("CMS rejected missing references for {Path}: {Refs}; saving without them", path, string.Join(", ", missing));
+                notes?.Add($"Left out references the CMS does not have: {string.Join(", ", missing)}.");
+            }
+        }
+    }
+
+    internal static HashSet<string> MissingReferences(string? message)
+    {
+        var refs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (string.IsNullOrEmpty(message))
+            return refs;
+        foreach (Match m in MissingReferencePattern.Matches(message))
+            refs.Add(m.Groups[1].Value);
+        return refs;
+    }
+
+    /// <summary>Removes the given references anywhere in the property tree. Returns how many were removed.</summary>
+    internal static int RemoveReferences(object? node, ISet<string> refs)
+    {
+        var removed = 0;
+        switch (node)
+        {
+            case IDictionary<string, object?> dict:
+                foreach (var key in dict.Keys.ToList())
+                {
+                    var value = dict[key];
+                    if (value is string s && refs.Contains(s))
+                    {
+                        dict[key] = null;
+                        removed++;
+                    }
+                    else
+                    {
+                        removed += RemoveReferences(value, refs);
+                    }
+                }
+                break;
+
+            case System.Collections.IList list when !list.IsReadOnly && !list.IsFixedSize:
+                for (var i = list.Count - 1; i >= 0; i--)
+                {
+                    var element = list[i];
+                    var isMissing = element is string s && refs.Contains(s)
+                                    || element is IDictionary<string, object?> d && d.Count == 1
+                                       && d.TryGetValue("reference", out var r) && r is string rs && refs.Contains(rs);
+                    if (isMissing)
+                    {
+                        list.RemoveAt(i);
+                        removed++;
+                    }
+                    else
+                    {
+                        removed += RemoveReferences(element, refs);
+                    }
+                }
+                break;
+        }
+        return removed;
+    }
+
     private static bool IsMissingOptimizelyContent(Exception ex)
     {
         var msg = ex.Message ?? string.Empty;
         return msg.Contains("Update content failed (403)", StringComparison.OrdinalIgnoreCase)
                || msg.Contains("Update content failed (404)", StringComparison.OrdinalIgnoreCase)
-               || msg.Contains("Unable to access content item", StringComparison.OrdinalIgnoreCase);
+               || msg.Contains("Unable to access content item", StringComparison.OrdinalIgnoreCase)
+               || msg.Contains("Unable to find content item", StringComparison.OrdinalIgnoreCase)
+               // Deleted in the CMS (in the trash): 400 "… has been deleted and can therefore not be modified."
+               || msg.Contains("has been deleted", StringComparison.OrdinalIgnoreCase);
     }
 
     private static MigrationItemResult Fail(SitecoreItemDto item, string? contentType, string message) =>

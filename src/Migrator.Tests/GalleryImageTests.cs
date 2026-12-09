@@ -28,7 +28,7 @@ public sealed class GalleryImageTests : IDisposable
 
     public GalleryImageTests()
     {
-        _photo = _sitecore.AddMedia("/sitecore/media library/Images/MEDI_IMAGE/MEDI 3_IMAGE GALLERY/SMALL/it-services");
+        _photo = _sitecore.AddMedia("/sitecore/media library/Images/MEDI_IMAGE/MEDI 3_IMAGE GALLERY/SMALL/it-services", mimeType: "image/jpeg");
 
         _sitecore.AddItem(Root, "Custom Gallery", GalleryTemplate, new());
         _sitecore.AddItem(Root + "/Service landing pages", "Gallery Folder", FolderTemplate, new());
@@ -62,7 +62,7 @@ public sealed class GalleryImageTests : IDisposable
         });
 
     [Fact]
-    public async Task Gallery_folders_are_mirrored_and_images_become_blocks_with_the_DAM_file_as_Media()
+    public async Task Gallery_folders_are_mirrored_and_images_become_GalleryImageItem_blocks_with_the_DAM_image()
     {
         var r = await RunAsync();
 
@@ -74,32 +74,14 @@ public sealed class GalleryImageTests : IDisposable
         Assert.Equal(Container, gallery.Container);
         Assert.Equal($"cms{_cms.Created.IndexOf(gallery) + 1}", folder.Container);
 
-        var block = _cms.Created.Single(c => c.ContentType == "SitecoreGalleryImage");
+        var block = _cms.Created.Single(c => c.ContentType == "GalleryImageItem");
         Assert.Equal($"cms{_cms.Created.IndexOf(folder) + 1}", block.Container);
         Assert.Equal("IT services", block.Properties["title"]);
-        Assert.Equal("Improve the way you work.", block.Properties["description"]);
-        Assert.Equal(true, block.Properties["featured"]);
+        Assert.Equal("Improve the way you work.", block.Properties["subTitle"]);
+        Assert.Equal(true, block.Properties["isFeatured"]);
         var asset = Assert.Single(_dam.AssetsWithGuid(_photo.Id));
-        Assert.Equal($"graph://cmp/cmp_PublicRawFileAsset/{asset.Id}", block.Properties["imageLink"]);
-        // The linked page is not in Sitecore, so the text link points at the site home.
-        Assert.Equal("/", block.Properties["textLink"]);
-    }
-
-    [Fact]
-    public async Task Text_link_points_to_the_migrated_page()
-    {
-        _sitecore.Items.Add(new SitecoreItemDto(
-            _servicePage, "/sitecore/content/Ricoh/RA/home/services/it-services", "it-services", "IT Services",
-            Guid.NewGuid(), "Page", "en", new Dictionary<string, SitecoreFieldValue>(), []));
-        using (var store = new IdMapStore(_dbPath))
-            store.Upsert(new IdMapEntry
-            {
-                SitecoreItemId = _servicePage, OptimizelyKey = "page123", ContentType = "MvpServicePage",
-                SourcePath = "/x", TargetPath = "", UpdatedAt = DateTimeOffset.UtcNow
-            });
-
-        await RunAsync();
-
-        Assert.Equal("cms://content/page123", _cms.Created.Single(c => c.ContentType == "SitecoreGalleryImage").Properties["textLink"]);
+        Assert.Equal($"cms://content/DamImageSource/{asset.Id}", block.Properties["images"]);
+        // GalleryImageItem has no text link property.
+        Assert.False(block.Properties.ContainsKey("textLink"));
     }
 }

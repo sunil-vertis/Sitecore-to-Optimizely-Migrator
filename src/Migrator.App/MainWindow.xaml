@@ -210,7 +210,12 @@
               </StackPanel>
 
               <TextBlock Grid.Row="2" Grid.Column="0" Text="Opti container key" VerticalAlignment="Center" />
-              <TextBox Grid.Row="2" Grid.Column="1" x:Name="OptiContainerKey" Margin="0,2" />
+              <DockPanel Grid.Row="2" Grid.Column="1">
+                <CheckBox x:Name="SourceIsContainerCheck" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0"
+                          Content="Container is this page"
+                          ToolTip="Check when the container key is the Optimizely page for the Sitecore path item itself (for example an About Ricoh page that already exists). The item is not created again inside it; its sub-pages go directly in it, and it is updated when 'Overwrite existing items' is on." />
+                <TextBox x:Name="OptiContainerKey" Margin="0,2" />
+              </DockPanel>
 
               <TextBlock Grid.Row="3" Grid.Column="0" Text="Target label" VerticalAlignment="Center" />
               <TextBox Grid.Row="3" Grid.Column="1" x:Name="OptiTargetLabel"

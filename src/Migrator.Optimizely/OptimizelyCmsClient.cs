@@ -106,6 +106,84 @@ public sealed class OptimizelyCmsClient : IOptimizelyClient
         };
     }
 
+    public async Task<IReadOnlyList<OptimizelyChildItem>> GetChildrenAsync(
+        string containerKey,
+        string locale,
+        CancellationToken cancellationToken = default)
+    {
+        await EnsureTokenAsync(cancellationToken);
+
+        var children = new List<OptimizelyChildItem>();
+        for (var page = 0; ; page++)
+        {
+            using var list = await GetJsonAsync($"content/{containerKey}/items?pageSize=100&pageIndex={page}", cancellationToken);
+            if (list is null || !list.RootElement.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array)
+                break;
+
+            var count = 0;
+            foreach (var item in items.EnumerateArray())
+            {
+                count++;
+                var key = item.TryGetProperty("key", out var k) ? k.GetString() : null;
+                if (string.IsNullOrEmpty(key))
+                    continue;
+                var contentType = item.TryGetProperty("contentType", out var ct) ? ct.GetString() : null;
+
+                // The list has no names; the latest version in the locale has displayName and routeSegment.
+                // Folders have no locale versions, so fall back to any version.
+                string? displayName = null, routeSegment = null;
+                foreach (var query in new[] { $"?locales={Uri.EscapeDataString(locale)}&pageSize=1", "?pageSize=1" })
+                {
+                    using var versions = await GetJsonAsync($"content/{key}/versions{query}", cancellationToken);
+                    if (versions is not null
+                        && versions.RootElement.TryGetProperty("items", out var vs)
+                        && vs.ValueKind == JsonValueKind.Array
+                        && vs.GetArrayLength() > 0)
+                    {
+                        var v = vs[0];
+                        displayName = v.TryGetProperty("displayName", out var dn) ? dn.GetString() : null;
+                        routeSegment = v.TryGetProperty("routeSegment", out var rs) ? rs.GetString() : null;
+                        break;
+                    }
+                }
+
+                children.Add(new OptimizelyChildItem { Key = key, ContentType = contentType, DisplayName = displayName, RouteSegment = routeSegment });
+            }
+
+            var total = list.RootElement.TryGetProperty("totalCount", out var tc) && tc.TryGetInt32(out var t) ? t : 0;
+            if (count == 0 || children.Count >= total)
+                break;
+        }
+
+        return children;
+    }
+
+    public async Task<bool> ContentExistsAsync(string contentKey, CancellationToken cancellationToken = default)
+    {
+        await EnsureTokenAsync(cancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"content/{contentKey}");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
+        using var response = await _http.SendAsync(request, cancellationToken);
+        // Only a definite "not found / gone" counts as deleted; other errors keep the mapping.
+        return response.StatusCode is not (System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.Gone);
+    }
+
+    /// <summary>GET that returns null for a non-success status (for example a folder without locale versions).</summary>
+    private async Task<JsonDocument?> GetJsonAsync(string path, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
+        using var response = await _http.SendAsync(request, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            _log.Debug("GET {Path} returned {Status}", path, (int)response.StatusCode);
+            return null;
+        }
+
+        var payload = await response.Content.ReadAsStringAsync(cancellationToken);
+        return JsonDocument.Parse(payload);
+    }
+
     public async Task<OptimizelyContentResult> UpdateContentAsync(
         string contentKey,
         string locale,

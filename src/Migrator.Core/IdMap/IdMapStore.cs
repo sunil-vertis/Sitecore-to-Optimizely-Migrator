@@ -151,6 +151,15 @@ public sealed class IdMapStore : IDisposable
         return cmd.ExecuteScalar() as string;
     }
 
+    /// <summary>True when some Sitecore item is already mapped to this Optimizely key.</summary>
+    public bool IsOptimizelyKeyMapped(string optimizelyKey)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "SELECT 1 FROM IdMap WHERE OptimizelyKey = $key COLLATE NOCASE LIMIT 1";
+        cmd.Parameters.AddWithValue("$key", optimizelyKey);
+        return cmd.ExecuteScalar() is not null;
+    }
+
     public IdMapEntry? Get(Guid sitecoreItemId)
     {
         using var cmd = _connection.CreateCommand();

@@ -31,8 +31,31 @@ public sealed class OptimizelyMediaUploadResult
     public string? Url { get; set; }
 }
 
+/// <summary>An item that already exists directly inside a CMS container.</summary>
+public sealed class OptimizelyChildItem
+{
+    public required string Key { get; init; }
+    public string? ContentType { get; init; }
+    public string? DisplayName { get; init; }
+    public string? RouteSegment { get; init; }
+}
+
 public interface IOptimizelyClient
 {
+    /// <summary>False when the item was deleted from the CMS (or never existed).</summary>
+    Task<bool> ContentExistsAsync(string contentKey, CancellationToken cancellationToken = default) =>
+        Task.FromResult(true);
+
+    /// <summary>
+    /// Items directly inside <paramref name="containerKey"/>, with display name and route segment in
+    /// <paramref name="locale"/> where the item has one. Used to avoid creating an item that already exists.
+    /// </summary>
+    Task<IReadOnlyList<OptimizelyChildItem>> GetChildrenAsync(
+        string containerKey,
+        string locale,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<OptimizelyChildItem>>([]);
+
     Task<bool> TestConnectionAsync(CancellationToken cancellationToken = default);
 
     Task<OptimizelyContentResult> CreateContentAsync(

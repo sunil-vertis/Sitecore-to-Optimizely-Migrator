@@ -6508,7 +6508,7 @@
     {
       "sitecoreTemplateId": "{E5B00003-6EAF-47F4-AA72-58CA1DC4474F}",
       "sitecoreTemplateName": "Gallery Image",
-      "optimizelyContentType": "SitecoreGalleryImage",
+      "optimizelyContentType": "GalleryImageItem",
       "createAs": "component",
       "fields": [
         {
@@ -6518,24 +6518,22 @@
         },
         {
           "sitecore": "Description",
-          "optimizely": "description",
+          "optimizely": "subTitle",
           "kind": "string"
         },
         {
           "sitecore": "ImageLink",
-          "optimizely": "imageLink",
-          "kind": "urlLink"
-        },
-        {
-          "sitecore": "TextLink",
-          "optimizely": "textLink",
-          "kind": "urlLink"
+          "optimizely": "images",
+          "kind": "media"
         },
         {
           "sitecore": "Featured",
-          "optimizely": "featured",
+          "optimizely": "isFeatured",
           "kind": "boolean"
         }
+      ],
+      "ignoreFields": [
+        "TextLink"
       ]
     },
     {
@@ -8071,7 +8069,8 @@
         "__Default View",
         "__Ribbon",
         "__Enabled Views",
-        "__Hidden"
+        "__Hidden",
+        "Title"
       ],
       "fields": [
         {
@@ -8093,11 +8092,6 @@
           "sitecore": "ImageLink",
           "optimizely": "imageLink",
           "kind": "link"
-        },
-        {
-          "sitecore": "Title",
-          "optimizely": "title",
-          "kind": "string"
         }
       ]
     },
@@ -8380,7 +8374,8 @@
         "__Default View",
         "__Ribbon",
         "__Enabled Views",
-        "__Hidden"
+        "__Hidden",
+        "View More Button Text"
       ],
       "fields": [
         {
@@ -8402,11 +8397,6 @@
           "sitecore": "(child items)",
           "optimizely": "pageLinks",
           "kind": "childContent"
-        },
-        {
-          "sitecore": "View More Button Text",
-          "optimizely": "viewMoreButtonText",
-          "kind": "string"
         }
       ]
     },
@@ -8473,7 +8463,8 @@
         "__Default View",
         "__Ribbon",
         "__Enabled Views",
-        "__Hidden"
+        "__Hidden",
+        "Read More Button Text"
       ],
       "fields": [
         {
@@ -8500,11 +8491,6 @@
           "sitecore": "Read More Button Link",
           "optimizely": "readMoreButtonLink",
           "kind": "link"
-        },
-        {
-          "sitecore": "Read More Button Text",
-          "optimizely": "readMoreButtonText",
-          "kind": "string"
         }
       ]
     },
@@ -8571,7 +8557,16 @@
         "__Default View",
         "__Ribbon",
         "__Enabled Views",
-        "__Hidden"
+        "__Hidden",
+        "MovieLength",
+        "Muted",
+        "Autoplay",
+        "PosterImage",
+        "MovieThumbnail",
+        "MP4Movie",
+        "WebMMovie",
+        "OggMovie",
+        "MovieDescription"
       ],
       "fields": [
         {
@@ -8598,51 +8593,6 @@
           "sitecore": "MovieLabel",
           "optimizely": "movieLabel",
           "kind": "string"
-        },
-        {
-          "sitecore": "MovieLength",
-          "optimizely": "movieLength",
-          "kind": "number"
-        },
-        {
-          "sitecore": "Muted",
-          "optimizely": "muted",
-          "kind": "boolean"
-        },
-        {
-          "sitecore": "Autoplay",
-          "optimizely": "autoplay",
-          "kind": "boolean"
-        },
-        {
-          "sitecore": "PosterImage",
-          "optimizely": "posterImage",
-          "kind": "mediaUrl"
-        },
-        {
-          "sitecore": "MovieThumbnail",
-          "optimizely": "movieThumbnail",
-          "kind": "mediaUrl"
-        },
-        {
-          "sitecore": "MP4Movie",
-          "optimizely": "mp4Movie",
-          "kind": "urlLink"
-        },
-        {
-          "sitecore": "WebMMovie",
-          "optimizely": "webmMovie",
-          "kind": "urlLink"
-        },
-        {
-          "sitecore": "OggMovie",
-          "optimizely": "oggMovie",
-          "kind": "urlLink"
-        },
-        {
-          "sitecore": "MovieDescription",
-          "optimizely": "movieDescription",
-          "kind": "richText"
         }
       ]
     },
@@ -8709,7 +8659,16 @@
         "__Default View",
         "__Ribbon",
         "__Enabled Views",
-        "__Hidden"
+        "__Hidden",
+        "FlashPlayer",
+        "Height",
+        "Width",
+        "Autoplay",
+        "MovieLength",
+        "MP4Movie",
+        "WebMMovie",
+        "MovieThumbnail",
+        "MovieDescription"
       ],
       "fields": [
         {
@@ -8741,51 +8700,6 @@
           "sitecore": "MovieLabel",
           "optimizely": "movieLabel",
           "kind": "string"
-        },
-        {
-          "sitecore": "FlashPlayer",
-          "optimizely": "flashPlayer",
-          "kind": "urlLink"
-        },
-        {
-          "sitecore": "Height",
-          "optimizely": "height",
-          "kind": "number"
-        },
-        {
-          "sitecore": "Width",
-          "optimizely": "width",
-          "kind": "number"
-        },
-        {
-          "sitecore": "Autoplay",
-          "optimizely": "autoplay",
-          "kind": "boolean"
-        },
-        {
-          "sitecore": "MovieLength",
-          "optimizely": "movieLength",
-          "kind": "number"
-        },
-        {
-          "sitecore": "MP4Movie",
-          "optimizely": "mp4Movie",
-          "kind": "urlLink"
-        },
-        {
-          "sitecore": "WebMMovie",
-          "optimizely": "webmMovie",
-          "kind": "urlLink"
-        },
-        {
-          "sitecore": "MovieThumbnail",
-          "optimizely": "movieThumbnail",
-          "kind": "mediaUrl"
-        },
-        {
-          "sitecore": "MovieDescription",
-          "optimizely": "movieDescription",
-          "kind": "richText"
         }
       ]
     },
@@ -14135,6 +14049,53 @@
           "kind": "richText"
         }
       ]
-    }
+    },
+    {
+  "sitecoreTemplateId": "{9556F99B-AA48-4B00-9979-407D34EB06AC}",
+  "sitecoreTemplateName": "Latest News Events Folder",
+  "optimizelyContentType": "SysContentFolder",
+  "createAs": "folder",
+  "ignoreFields": [
+    "PageOverride",
+    "ItemLanguage",
+    "ItemVersion",
+    "ItemIcon",
+    "ItemMedialUrl",
+    "ItemUrl",
+    "__Enable item fallback",
+    "__Display name",
+    "__Editors",
+    "__Masters",
+    "__Never publish",
+    "__Unpublish",
+    "__Published By",
+    "__Published"
+  ],
+  "fields": []
+},
+
+{
+  "sitecoreTemplateId": "{F7623375-A702-4416-9EFE-F5876E5415D6}",
+  "sitecoreTemplateName": "Lets Connect Folder",
+  "optimizelyContentType": "SysContentFolder",
+  "createAs": "folder",
+  "ignoreFields": [
+    "PageOverride",
+    "ItemLanguage",
+    "ItemVersion",
+    "ItemIcon",
+    "ItemMedialUrl",
+    "ItemUrl",
+    "__Enable item fallback",
+    "__Display name",
+    "__Editors",
+    "__Masters",
+    "__Never publish",
+    "__Unpublish",
+    "__Published By",
+    "__Published"
+  ],
+  "fields": []
+}
   ]
 }

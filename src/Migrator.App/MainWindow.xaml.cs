@@ -209,7 +209,8 @@ public partial class MainWindow : Window
         OptimizelyTargetContainerKey = OptiContainerKey.Text.Trim(),
         OptimizelyTargetPathLabel = OptiTargetLabel.Text.Trim(),
         SingleItemOnly = SingleItemOnlyCheck.IsChecked == true,
-        FirstLevelChildrenOnly = FirstLevelChildrenCheck.IsChecked == true
+        FirstLevelChildrenOnly = FirstLevelChildrenCheck.IsChecked == true,
+        SourceIsContainer = SourceIsContainerCheck.IsChecked == true
     };
 
     // The two scope options exclude each other: checking one clears the other.

@@ -105,6 +105,14 @@ public sealed class PathSettings
     /// not the item itself and not deeper descendants. Ignored when <see cref="SingleItemOnly"/> is set.
     /// </summary>
     public bool FirstLevelChildrenOnly { get; set; }
+
+    /// <summary>
+    /// When true, the Optimizely container IS the page for the Sitecore path item (for example an
+    /// "About Ricoh" page that already exists in the CMS). The path item is not created again inside it:
+    /// it is mapped to the container (and updated when overwrite is on), and its sub-pages go directly in it.
+    /// Ignored when <see cref="SingleItemOnly"/> or <see cref="FirstLevelChildrenOnly"/> is set.
+    /// </summary>
+    public bool SourceIsContainer { get; set; }
 }
 
 /// <summary>

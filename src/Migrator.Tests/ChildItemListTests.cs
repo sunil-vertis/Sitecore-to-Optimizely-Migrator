@@ -108,7 +108,7 @@ public sealed class ChildItemListTests : IDisposable
     }
 
     [Fact]
-    public async Task Custom_video_settings_and_files_migrate_with_files_as_Media()
+    public async Task Custom_video_sends_only_properties_the_CMS_Video_type_has()
     {
         var mp4 = _sitecore.AddMedia("/sitecore/media library/Videos/awards");
         var thumb = _sitecore.AddMedia("/sitecore/media library/Images/Videos/awards-thumb");
@@ -129,12 +129,9 @@ public sealed class ChildItemListTests : IDisposable
         var p = Assert.Single(_cms.Created).Properties;
         Assert.Equal("Video", Assert.Single(_cms.Created).ContentType);
         Assert.Equal("abc123", p["youtubeMovie"]);
-        Assert.Equal(640m, p["width"]);
-        Assert.Equal(360m, p["height"]);
-        Assert.Equal(true, p["autoplay"]);
-        Assert.Equal(95m, p["movieLength"]);
-        Assert.Equal($"graph://cmp/cmp_PublicRawFileAsset/{Assert.Single(_dam.AssetsWithGuid(mp4.Id)).Id}", p["mp4Movie"]);
-        Assert.Equal($"graph://cmp/cmp_PublicRawFileAsset/{Assert.Single(_dam.AssetsWithGuid(thumb.Id)).Id}", p["movieThumbnail"]);
+        // The CMS Video type no longer has these properties, so they are not sent.
+        foreach (var gone in new[] { "width", "height", "autoplay", "movieLength", "mp4Movie", "movieThumbnail", "flashPlayer" })
+            Assert.False(p.ContainsKey(gone), gone);
     }
 
     [Fact]
