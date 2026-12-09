@@ -159,7 +159,7 @@ public sealed class MigrationEngine
             result.FinishedAt = DateTimeOffset.UtcNow;
             return result;
         }
-        MapSourceItemToContainer(ordered, options, index, idMap);
+        await MapSourceItemToContainerAsync(ordered, options, index, idMap, cancellationToken);
 
         Report(options.UseDam
             ? $"Pass A — media to DAM ({mediaItems.Count} item(s))..."
@@ -184,10 +184,41 @@ public sealed class MigrationEngine
         var contentItems = ordered.Where(i => !mediaItems.Contains(i)).ToList();
         await FindInlineDatasourcesAsync(contentItems, index, cancellationToken);
         Report($"Pass B — content ({contentItems.Count} item(s))...");
+        // When an item fails or is skipped without an Optimizely item, its children are skipped too
+        // (they would otherwise land in the wrong place). The Sitecore path item itself is exempt, so an
+        // unmapped container at the path still lets its children go into the target container.
+        var notMigrated = new List<(string Path, MigrationItemStatus Status)>();
+        var sourceRootPath = options.Paths.SitecoreSourcePath.TrimEnd('/');
         foreach (var item in contentItems)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var itemResult = await MigrateContentAsync(item, byId, options, index, idMap, pass: 1, cancellationToken);
+            var blockedBy = notMigrated.FirstOrDefault(p => item.Path.StartsWith(p.Path + "/", StringComparison.OrdinalIgnoreCase));
+            MigrationItemResult itemResult;
+            // Datasources used on a page keep their "Placed inline" result.
+            if (blockedBy.Path is not null && !_inlineDatasources.ContainsKey(item.Path))
+            {
+                itemResult = new MigrationItemResult
+                {
+                    SitecoreId = item.Id,
+                    SitecorePath = item.Path,
+                    TemplateName = item.TemplateName,
+                    OptimizelyContentType = index.Find(item)?.OptimizelyContentType,
+                    Status = MigrationItemStatus.Skipped,
+                    Message = $"Skipped: parent {blockedBy.Path} was {(blockedBy.Status == MigrationItemStatus.Failed ? "failed" : "skipped")}."
+                };
+            }
+            else
+            {
+                itemResult = await MigrateContentAsync(item, byId, options, index, idMap, pass: 1, cancellationToken);
+                var isRoot = string.Equals(item.Path.TrimEnd('/'), sourceRootPath, StringComparison.OrdinalIgnoreCase);
+                if (!isRoot
+                    && itemResult.Status is MigrationItemStatus.Failed or MigrationItemStatus.Skipped
+                    && string.IsNullOrEmpty(idMap.GetOptimizelyKey(item.Id)))
+                {
+                    notMigrated.Add((item.Path, itemResult.Status));
+                }
+            }
+
             result.Items.Add(itemResult);
             Report(itemResult.Message ?? itemResult.Status.ToString(), result.Items.Count, ordered.Count, itemResult);
             if (itemResult.Status == MigrationItemStatus.Failed && !options.ContinueOnError)
@@ -215,6 +246,10 @@ public sealed class MigrationEngine
 
             var existing = idMap.Get(item.Id);
             if (existing is null)
+                continue;
+
+            // Children of failed or skipped items were not migrated in this run.
+            if (notMigrated.Any(p => item.Path.StartsWith(p.Path + "/", StringComparison.OrdinalIgnoreCase)))
                 continue;
 
             var typeMap = index.Find(item);
@@ -274,9 +309,102 @@ public sealed class MigrationEngine
         }
         }
 
+        // Pass D: publish. Every save above creates a draft version, so publish after the last save.
+        if (options.PublishAfterSave && !options.DryRun)
+        {
+            var toPublish = result.Items
+                .Where(i => i.Status is MigrationItemStatus.Created or MigrationItemStatus.Updated)
+                .Where(i => !string.IsNullOrEmpty(i.OptimizelyKey) && !IsNotPublishable(i.OptimizelyContentType))
+                .GroupBy(i => i.OptimizelyKey!, StringComparer.OrdinalIgnoreCase)
+                .Select(g => g.Last())
+                .ToList();
+            await PublishItemsAsync(toPublish.Select(i => (i.OptimizelyKey!, i.SitecoreId, i.SitecorePath, i.TemplateName, i.OptimizelyContentType)).ToList(),
+                options, result, cancellationToken);
+        }
+
         result.Success = result.Failed == 0;
         result.FinishedAt = DateTimeOffset.UtcNow;
         Report($"Finished. Created={result.Created}, Updated={result.Updated}, Skipped={result.Skipped}, Failed={result.Failed}, DryRun={result.DryRunCount}");
+        return result;
+    }
+
+    /// <summary>Folders have no versions to publish, and DAM assets are not CMS content.</summary>
+    private static bool IsNotPublishable(string? contentType) =>
+        string.IsNullOrEmpty(contentType)
+        || string.Equals(contentType, "SysContentFolder", StringComparison.OrdinalIgnoreCase)
+        || contentType.StartsWith("DAM", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Publishes the latest version of each item. Items that are already published are left as they are.
+    /// A failure is reported as a Failed row ("Publish failed") but does not undo the save.
+    /// </summary>
+    private async Task<int> PublishItemsAsync(
+        IReadOnlyList<(string Key, Guid SitecoreId, string Path, string? TemplateName, string? ContentType)> items,
+        MigrationOptions options,
+        MigrationRunResult result,
+        CancellationToken cancellationToken)
+    {
+        Report($"Pass D — publishing ({items.Count} item(s))...");
+        var published = 0;
+        foreach (var item in items)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                if (await _optimizely.PublishAsync(item.Key, options.Optimizely.Locale, cancellationToken))
+                {
+                    published++;
+                    Report($"Published {item.Path} → {item.Key}");
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _log.Error(ex, "Publish failed for {Path}", item.Path);
+                var failed = new MigrationItemResult
+                {
+                    SitecoreId = item.SitecoreId,
+                    SitecorePath = item.Path,
+                    TemplateName = item.TemplateName ?? string.Empty,
+                    OptimizelyContentType = item.ContentType,
+                    OptimizelyKey = item.Key,
+                    Status = MigrationItemStatus.Failed,
+                    Message = $"Publish failed (saved as draft): {ex.Message}"
+                };
+                result.Items.Add(failed);
+                Report(failed.Message, item: failed);
+            }
+        }
+
+        Report($"Pass D — published {published} item(s).");
+        return published;
+    }
+
+    /// <summary>
+    /// Publishes items that were migrated earlier (from the id map) under the Sitecore source path,
+    /// for example content that was migrated before publishing was added. Folders are skipped.
+    /// </summary>
+    public async Task<MigrationRunResult> PublishMigratedAsync(MigrationOptions options, CancellationToken cancellationToken = default)
+    {
+        var result = new MigrationRunResult { DryRun = options.DryRun, StartedAt = DateTimeOffset.UtcNow };
+        using var idMap = new IdMapStore(options.IdMapDatabasePath);
+        var entries = idMap.ListUnderPath(options.Paths.SitecoreSourcePath)
+            .Where(e => !IsNotPublishable(e.ContentType))
+            .ToList();
+
+        if (options.DryRun)
+        {
+            Report($"Dry-run: {entries.Count} migrated item(s) under {options.Paths.SitecoreSourcePath} would be published.");
+        }
+        else
+        {
+            var published = await PublishItemsAsync(
+                entries.Select(e => (e.OptimizelyKey, e.SitecoreItemId, e.SourcePath, (string?)null, (string?)e.ContentType)).ToList(),
+                options, result, cancellationToken);
+            Report($"Published {published} of {entries.Count} migrated item(s); the others were already published.");
+        }
+
+        result.Success = result.Failed == 0;
+        result.FinishedAt = DateTimeOffset.UtcNow;
         return result;
     }
 
@@ -960,6 +1088,26 @@ public sealed class MigrationEngine
 
             if (!string.IsNullOrEmpty(existingKey))
             {
+                // Moved in Sitecore (or migrated under another parent earlier): put it under the right parent.
+                if (!string.Equals(existingKey, containerKey, StringComparison.OrdinalIgnoreCase))
+                {
+                    var currentContainer = await _optimizely.GetContainerAsync(existingKey, cancellationToken);
+                    if (!string.IsNullOrEmpty(currentContainer)
+                        && !string.Equals(currentContainer, containerKey, StringComparison.OrdinalIgnoreCase))
+                    {
+                        try
+                        {
+                            await _optimizely.MoveAsync(existingKey, containerKey, cancellationToken);
+                            notes.Add($"Moved from {currentContainer} to {containerKey}.");
+                        }
+                        catch (Exception moveEx) when (moveEx is not OperationCanceledException)
+                        {
+                            _log.Warning(moveEx, "Could not move {Path} to {Container}", item.Path, containerKey);
+                            notes.Add($"Could not move it under {containerKey}: {moveEx.Message}");
+                        }
+                        noteText = " " + string.Join(" ", notes);
+                    }
+                }
 
                 try
                 {
@@ -1675,16 +1823,12 @@ public sealed class MigrationEngine
             .FirstOrDefault(key => !idMap.IsOptimizelyKeyMapped(key));
     }
 
-    /// <summary>
-    /// "Container is the source page": the Sitecore path item is the container itself, so it is mapped
-    /// to the container key instead of being created again inside it. Its sub-pages then go directly
-    /// into the container (see <see cref="ResolveContainerKey"/>).
-    /// </summary>
-    private void MapSourceItemToContainer(
+    private async Task MapSourceItemToContainerAsync(
         IReadOnlyList<SitecoreItemDto> ordered,
         MigrationOptions options,
         MappingIndex index,
-        IdMapStore idMap)
+        IdMapStore idMap,
+        CancellationToken cancellationToken)
     {
         var paths = options.Paths;
         if (!paths.SourceIsContainer || paths.SingleItemOnly || paths.FirstLevelChildrenOnly)
@@ -1698,6 +1842,21 @@ public sealed class MigrationEngine
         var root = ordered.FirstOrDefault(i => string.Equals(i.Path.TrimEnd('/'), sourcePath, StringComparison.OrdinalIgnoreCase));
         if (root is null)
             return;
+
+        // The container can only BE the path item when it is the same kind of item. Otherwise (for example
+        // a Page pointed at the Home page) the container is the parent: the path item is created inside it,
+        // with its sub-items below it, as when the option is off.
+        var mappedType = index.Find(root)?.OptimizelyContentType;
+        var containerType = await _optimizely.GetContentTypeAsync(container, cancellationToken);
+        if (!string.IsNullOrEmpty(mappedType) && !string.IsNullOrEmpty(containerType)
+            && !string.Equals(mappedType, containerType, StringComparison.OrdinalIgnoreCase))
+        {
+            if (!options.DryRun && string.Equals(idMap.GetOptimizelyKey(root.Id), container, StringComparison.OrdinalIgnoreCase))
+                idMap.Remove(root.Id);
+            Report($"{root.Path} maps to {mappedType}, but the container {container} is a {containerType}, " +
+                   $"so it is the parent: {root.Path} is created inside it with its sub-items below it.");
+            return;
+        }
 
         var previous = idMap.GetOptimizelyKey(root.Id);
         if (string.Equals(previous, container, StringComparison.OrdinalIgnoreCase))
@@ -1713,7 +1872,7 @@ public sealed class MigrationEngine
         {
             SitecoreItemId = root.Id,
             OptimizelyKey = container,
-            ContentType = index.Find(root)?.OptimizelyContentType ?? string.Empty,
+            ContentType = containerType ?? mappedType ?? string.Empty,
             SourcePath = root.Path,
             TargetPath = paths.OptimizelyTargetPathLabel,
             UpdatedAt = DateTimeOffset.UtcNow

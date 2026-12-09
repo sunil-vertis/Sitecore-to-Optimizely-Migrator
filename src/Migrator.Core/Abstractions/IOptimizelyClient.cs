@@ -42,6 +42,25 @@ public sealed class OptimizelyChildItem
 
 public interface IOptimizelyClient
 {
+    /// <summary>
+    /// Publishes the latest version of the item in <paramref name="locale"/>.
+    /// Returns false when there is nothing to publish (already published, or no version in that locale).
+    /// </summary>
+    Task<bool> PublishAsync(string contentKey, string locale, CancellationToken cancellationToken = default) =>
+        Task.FromResult(false);
+
+    /// <summary>Key of the item's parent (container), or null when it is unknown.</summary>
+    Task<string?> GetContainerAsync(string contentKey, CancellationToken cancellationToken = default) =>
+        Task.FromResult<string?>(null);
+
+    /// <summary>Moves the item under another parent (container).</summary>
+    Task MoveAsync(string contentKey, string containerKey, CancellationToken cancellationToken = default) =>
+        Task.CompletedTask;
+
+    /// <summary>Content type key of the item, or null when it is unknown (not found or not supported).</summary>
+    Task<string?> GetContentTypeAsync(string contentKey, CancellationToken cancellationToken = default) =>
+        Task.FromResult<string?>(null);
+
     /// <summary>False when the item was deleted from the CMS (or never existed).</summary>
     Task<bool> ContentExistsAsync(string contentKey, CancellationToken cancellationToken = default) =>
         Task.FromResult(true);

@@ -121,12 +121,41 @@ public sealed class ExistingItemReuseTests : IDisposable
         Assert.Equal($"cms{_cms.Created.IndexOf(folder) + 1}", image.Container);
     }
 
+    [Fact]
+    public async Task Existing_item_under_another_parent_is_moved_under_its_Sitecore_parent()
+    {
+        using (var idMap = new IdMapStore(_dbPath))
+        {
+            idMap.Upsert(new IdMapEntry { SitecoreItemId = _services.Id, OptimizelyKey = "services", ContentType = "SysContentFolder", SourcePath = "/s", TargetPath = "", UpdatedAt = DateTimeOffset.UtcNow });
+            idMap.Upsert(new IdMapEntry { SitecoreItemId = _image.Id, OptimizelyKey = "image", ContentType = "GalleryImageItem", SourcePath = "/i", TargetPath = "", UpdatedAt = DateTimeOffset.UtcNow });
+        }
+        _cms.Containers["image"] = "home";
+
+        var r = await RunAsync();
+
+        Assert.Contains(("image", "services"), _cms.Moves);
+        Assert.Contains("Moved from home to services", Assert.Single(r.Items, i => i.SitecorePath.EndsWith("IT Services") && i.Status == MigrationItemStatus.Updated && i.Message!.StartsWith("Updated")).Message);
+        Assert.Empty(_cms.Created);
+    }
+
     private sealed class CmsWithChildren : IOptimizelyClient
     {
         public Dictionary<string, List<OptimizelyChildItem>> Children { get; } = new();
         public List<OptimizelyCreateContentRequest> Created { get; } = [];
         public List<string> Updated { get; } = [];
         public HashSet<string> Deleted { get; } = [];
+        public Dictionary<string, string> Containers { get; } = new();
+        public List<(string Key, string To)> Moves { get; } = [];
+
+        public Task<string?> GetContainerAsync(string contentKey, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Containers.TryGetValue(contentKey, out var c) ? c : null);
+
+        public Task MoveAsync(string contentKey, string containerKey, CancellationToken cancellationToken = default)
+        {
+            Moves.Add((contentKey, containerKey));
+            Containers[contentKey] = containerKey;
+            return Task.CompletedTask;
+        }
 
         public Task<bool> ContentExistsAsync(string contentKey, CancellationToken cancellationToken = default) =>
             Task.FromResult(!Deleted.Contains(contentKey));

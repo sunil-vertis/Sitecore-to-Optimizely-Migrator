@@ -425,6 +425,7 @@ public partial class MainWindow : Window
                 DryRun = dryRun,
                 ContinueOnError = ContinueOnErrorCheck.IsChecked == true,
                 OverwriteExisting = OverwriteExistingCheck.IsChecked == true,
+                PublishAfterSave = PublishAfterSaveCheck.IsChecked == true,
                 UseDam = useDam,
                 Dam = damSettings,
                 SkipItemIds = skipIds
@@ -458,6 +459,92 @@ public partial class MainWindow : Window
         finally
         {
             MigrateButton.IsEnabled = true;
+            CancelButton.IsEnabled = false;
+            SetBusy(false);
+            _cts?.Dispose();
+            _cts = null;
+        }
+    }
+
+    /// <summary>
+    /// Publishes content migrated earlier (from the ID map) under the Sitecore path, for example items
+    /// migrated before publishing was added. Folders and DAM files are skipped; published items are left alone.
+    /// </summary>
+    private async void PublishMigrated_Click(object sender, RoutedEventArgs e)
+    {
+        var path = SitecoreSourcePath.Text.Trim();
+        if (path.Length == 0)
+        {
+            MessageBox.Show("Enter the Sitecore path whose migrated items should be published.", "Publish migrated",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var dryRun = DryRunCheck.IsChecked == true;
+        if (!dryRun)
+        {
+            var confirm = MessageBox.Show(
+                $"Publish every migrated page and block under\n{path}\nin Optimizely CMS?",
+                "Publish migrated",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
+            if (confirm != MessageBoxResult.Yes)
+                return;
+        }
+
+        _cts = new CancellationTokenSource();
+        _results.Clear();
+        SetBusy(true, "Publishing...");
+        MigrateButton.IsEnabled = false;
+        PublishMigratedButton.IsEnabled = false;
+        CancelButton.IsEnabled = true;
+
+        try
+        {
+            var (sitecoreHttp, sitecore) = CreateSitecoreClient(ReadSitecoreSettings());
+            using var _sitecoreHttp = sitecoreHttp;
+            using var optiHttp = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
+            var engine = new MigrationEngine(sitecore, new OptimizelyCmsClient(optiHttp, ReadOptiSettings()));
+            engine.Progress += (_, args) => Dispatcher.Invoke(() =>
+            {
+                AppendLog(args.Message);
+                if (args.Item is not null)
+                    _results.Add(args.Item);
+                StatusText.Text = args.Message;
+            });
+
+            _lastRun = await engine.PublishMigratedAsync(new MigrationOptions
+            {
+                Sitecore = ReadSitecoreSettings(),
+                Optimizely = ReadOptiSettings(),
+                Paths = ReadPathSettings(),
+                Mapping = new MappingConfig(),
+                IdMapDatabasePath = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "SitecoreToOptiMigrator",
+                    "idmap.db"),
+                DryRun = dryRun
+            }, _cts.Token);
+
+            StatusText.Text = _lastRun.Success ? "Published" : "Published with errors";
+            ProgressBar.Value = 100;
+            ShowRunSummary(_lastRun);
+        }
+        catch (OperationCanceledException)
+        {
+            AppendLog("Publishing cancelled.");
+            StatusText.Text = "Cancelled";
+        }
+        catch (Exception ex)
+        {
+            AppendLog($"Publish error: {ex.Message}");
+            StatusText.Text = "Error";
+            MessageBox.Show(ex.Message, "Publish failed", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            MigrateButton.IsEnabled = true;
+            PublishMigratedButton.IsEnabled = true;
             CancelButton.IsEnabled = false;
             SetBusy(false);
             _cts?.Dispose();

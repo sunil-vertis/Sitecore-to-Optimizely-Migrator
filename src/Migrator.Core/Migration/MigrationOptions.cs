@@ -20,6 +20,12 @@ public sealed class MigrationOptions
     public int MaxItems { get; init; } = 0; // 0 = unlimited
 
     /// <summary>
+    /// When true, every page and block that was created or updated is published at the end of the run
+    /// (after references are patched). Folders and DAM assets are not published.
+    /// </summary>
+    public bool PublishAfterSave { get; init; }
+
+    /// <summary>
     /// When true, media goes to the Optimizely DAM first (with Sitecore Path and Sitecore GUID fields)
     /// and CMS content references the DAM asset. When false, media is uploaded as CMS media items.
     /// </summary>

@@ -38,7 +38,7 @@ public sealed class SitecoreConnectionSettings
     /// <summary>API Key item ID from /sitecore/system/Settings/Services/API Keys (with or without braces).</summary>
     public string ApiKey { get; set; } = string.Empty;
 
-    public string Database { get; set; } = "master";
+    public string Database { get; set; } = "web";
     public string Language { get; set; } = "en";
 
     public SitecoreAuthMode AuthMode { get; set; } = SitecoreAuthMode.ApiKey;

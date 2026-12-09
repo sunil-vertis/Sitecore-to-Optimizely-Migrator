@@ -160,6 +160,36 @@ public sealed class IdMapStore : IDisposable
         return cmd.ExecuteScalar() is not null;
     }
 
+    /// <summary>Entries for the item at <paramref name="sitecorePath"/> and everything under it.</summary>
+    public IReadOnlyList<IdMapEntry> ListUnderPath(string sitecorePath)
+    {
+        var path = sitecorePath.TrimEnd('/');
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText =
+            """
+            SELECT SitecoreItemId, OptimizelyKey, ContentType, SourcePath, TargetPath, UpdatedAt
+            FROM IdMap
+            WHERE SourcePath = $path COLLATE NOCASE OR SourcePath LIKE $prefix ESCAPE '\'
+            ORDER BY length(SourcePath) - length(replace(SourcePath, '/', '')), SourcePath
+            """;
+        cmd.Parameters.AddWithValue("$path", path);
+        cmd.Parameters.AddWithValue("$prefix", path.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_") + "/%");
+
+        var list = new List<IdMapEntry>();
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+            list.Add(new IdMapEntry
+            {
+                SitecoreItemId = Guid.Parse(reader.GetString(0)),
+                OptimizelyKey = reader.GetString(1),
+                ContentType = reader.GetString(2),
+                SourcePath = reader.GetString(3),
+                TargetPath = reader.GetString(4),
+                UpdatedAt = DateTimeOffset.Parse(reader.GetString(5))
+            });
+        return list;
+    }
+
     public IdMapEntry? Get(Guid sitecoreItemId)
     {
         using var cmd = _connection.CreateCommand();

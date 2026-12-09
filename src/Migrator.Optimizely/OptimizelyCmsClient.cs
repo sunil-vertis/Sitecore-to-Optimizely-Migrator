@@ -158,6 +158,79 @@ public sealed class OptimizelyCmsClient : IOptimizelyClient
         return children;
     }
 
+    public async Task<bool> PublishAsync(string contentKey, string locale, CancellationToken cancellationToken = default)
+    {
+        await EnsureTokenAsync(cancellationToken);
+
+        // Newest version in the locale (the list is not guaranteed to be sorted, so take the highest number).
+        string? version = null, status = null;
+        long best = -1;
+        using (var versions = await GetJsonAsync($"content/{contentKey}/versions?locales={Uri.EscapeDataString(locale)}&pageSize=100", cancellationToken))
+        {
+            if (versions is null || !versions.RootElement.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array)
+                return false;
+            foreach (var v in items.EnumerateArray())
+            {
+                var id = v.TryGetProperty("version", out var vv) ? vv.GetString() : null;
+                if (id is null || !long.TryParse(id, out var n) || n <= best)
+                    continue;
+                best = n;
+                version = id;
+                status = v.TryGetProperty("status", out var st) ? st.GetString() : null;
+            }
+        }
+
+        if (version is null || string.Equals(status, "published", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"content/{contentKey}/versions/{version}:publish")
+        {
+            Content = new StringContent("{}", Encoding.UTF8, "application/json")
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
+        using var response = await _http.SendAsync(request, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            var payload = await response.Content.ReadAsStringAsync(cancellationToken);
+            throw new InvalidOperationException($"Publish failed ({(int)response.StatusCode}): {payload}");
+        }
+
+        return true;
+    }
+
+    public async Task<string?> GetContainerAsync(string contentKey, CancellationToken cancellationToken = default)
+    {
+        await EnsureTokenAsync(cancellationToken);
+        using var doc = await GetJsonAsync($"content/{contentKey}", cancellationToken);
+        return doc is not null && doc.RootElement.TryGetProperty("container", out var c) ? c.GetString() : null;
+    }
+
+    public async Task MoveAsync(string contentKey, string containerKey, CancellationToken cancellationToken = default)
+    {
+        await EnsureTokenAsync(cancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Patch, $"content/{contentKey}")
+        {
+            Content = new StringContent(
+                JsonSerializer.Serialize(new Dictionary<string, object?> { ["container"] = containerKey }),
+                Encoding.UTF8,
+                "application/merge-patch+json")
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
+        using var response = await _http.SendAsync(request, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            var payload = await response.Content.ReadAsStringAsync(cancellationToken);
+            throw new InvalidOperationException($"Move failed ({(int)response.StatusCode}): {payload}");
+        }
+    }
+
+    public async Task<string?> GetContentTypeAsync(string contentKey, CancellationToken cancellationToken = default)
+    {
+        await EnsureTokenAsync(cancellationToken);
+        using var doc = await GetJsonAsync($"content/{contentKey}", cancellationToken);
+        return doc is not null && doc.RootElement.TryGetProperty("contentType", out var ct) ? ct.GetString() : null;
+    }
+
     public async Task<bool> ContentExistsAsync(string contentKey, CancellationToken cancellationToken = default)
     {
         await EnsureTokenAsync(cancellationToken);

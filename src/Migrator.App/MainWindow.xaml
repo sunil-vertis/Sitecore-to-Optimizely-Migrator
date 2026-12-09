@@ -82,7 +82,7 @@
                          Text="Username and password are read from Config/sitecore.secrets.json." />
 
               <TextBlock Grid.Row="5" Grid.Column="0" Text="Database" VerticalAlignment="Center" />
-              <TextBox Grid.Row="5" Grid.Column="1" x:Name="SitecoreDatabase" Margin="0,2" Text="master" />
+              <TextBox Grid.Row="5" Grid.Column="1" x:Name="SitecoreDatabase" Margin="0,2" Text="web" />
 
               <TextBlock Grid.Row="6" Grid.Column="0" Text="Language" VerticalAlignment="Center" />
               <TextBox Grid.Row="6" Grid.Column="1" x:Name="SitecoreLanguage" Margin="0,2" Text="en" />
@@ -264,12 +264,16 @@
               <CheckBox x:Name="DryRunCheck" Content="Dry run (no writes to Optimizely)" IsChecked="True" />
               <CheckBox x:Name="ContinueOnErrorCheck" Content="Continue on error" IsChecked="True" Margin="0,4,0,0" />
               <CheckBox x:Name="OverwriteExistingCheck" Content="Overwrite existing items" IsChecked="False" Margin="0,4,0,0" />
+              <CheckBox x:Name="PublishAfterSaveCheck" Content="Publish after migration" IsChecked="True" Margin="0,4,0,0"
+                        ToolTip="Publishes every page and block that was created or updated, at the end of the run. Folders and DAM files are not published." />
               <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                 <Button x:Name="MigrateButton" Content="Start migration" Padding="16,6"
                         FontWeight="SemiBold" Click="Migrate_Click" />
                 <Button x:Name="CancelButton" Content="Cancel" Padding="16,6" Margin="8,0,0,0"
                         IsEnabled="False" Click="Cancel_Click" />
                 <Button Content="Export report" Padding="12,6" Margin="8,0,0,0" Click="ExportReport_Click" />
+                <Button x:Name="PublishMigratedButton" Content="Publish migrated" Padding="12,6" Margin="8,0,0,0" Click="PublishMigrated_Click"
+                        ToolTip="Publishes items already migrated (from the ID map) under the Sitecore path. Folders and DAM files are skipped; items already published are left as they are." />
               </StackPanel>
             </StackPanel>
           </GroupBox>
