@@ -276,7 +276,8 @@ public sealed class MigrationEngine
                         cancellationToken),
                     properties,
                     null,
-                    item.Path);
+                    item.Path,
+                    cancellationToken);
 
                 result.Items.Add(new MigrationItemResult
                 {
@@ -1139,7 +1140,8 @@ public sealed class MigrationEngine
                             cancellationToken),
                         properties,
                         notes,
-                        item.Path);
+                        item.Path,
+                        cancellationToken);
                     noteText = notes.Count == 0 ? "" : " " + string.Join(" ", notes);
 
                     idMap.Upsert(new IdMapEntry
@@ -1188,7 +1190,8 @@ public sealed class MigrationEngine
                 }, cancellationToken),
                 properties,
                 notes,
-                item.Path);
+                item.Path,
+                cancellationToken);
             noteText = notes.Count == 0 ? "" : " " + string.Join(" ", notes);
 
             idMap.Upsert(new IdMapEntry
@@ -1320,7 +1323,7 @@ public sealed class MigrationEngine
                             _damChecked[mediaId] = reference;
                             return reference;
                         }
-                        catch (Exception ex)
+                        catch (Exception ex) when (ex is not OperationCanceledException)
                         {
                             _log.Warning(ex, "Skipping media {MediaId}; DAM upload failed", mediaId);
                             return null;
@@ -1920,27 +1923,75 @@ public sealed class MigrationEngine
     /// "cms://content/DamImageSource/… does not exist"), removes only those references and saves again,
     /// so the item is still created with its other content.
     /// </summary>
+    /// <summary>How long to wait before sending a DAM image the CMS does not know yet (it was just uploaded
+    /// and is still being indexed). Tests set it to zero.</summary>
+    public TimeSpan DamIndexWait { get; set; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>How many times to wait for the CMS to know a new DAM image before leaving it out.</summary>
+    public const int DamIndexTries = 4;
+
+    private const string DamImagePrefix = "cms://content/DamImageSource/";
+
     private async Task<OptimizelyContentResult> SaveDroppingMissingReferencesAsync(
         Func<Task<OptimizelyContentResult>> save,
         Dictionary<string, object?> properties,
         List<string>? notes,
-        string path)
+        string path,
+        CancellationToken cancellationToken = default)
     {
+        var waits = 0;
         for (var attempt = 0; ; attempt++)
         {
             try
             {
                 return await save();
             }
-            catch (Exception ex) when (attempt < 3 && MissingReferences(ex.Message) is { Count: > 0 } missing)
+            catch (Exception ex) when (attempt < 3 + DamIndexTries && MissingReferences(ex.Message) is { Count: > 0 } missing)
             {
+                // A DAM image uploaded a few seconds ago is not known to the CMS until it is indexed:
+                // when the image is in the DAM, wait and send it again before leaving it out.
+                if (waits < DamIndexTries && await AllInDamAsync(missing, cancellationToken))
+                {
+                    waits++;
+                    _log.Information("CMS does not know DAM image(s) {Refs} for {Path} yet; waiting {Seconds}s ({Try}/{Tries})",
+                        string.Join(", ", missing), path, DamIndexWait.TotalSeconds, waits, DamIndexTries);
+                    if (DamIndexWait > TimeSpan.Zero)
+                        await Task.Delay(DamIndexWait, cancellationToken);
+                    continue;
+                }
+
                 if (RemoveReferences(properties, missing) == 0)
                     throw;
 
                 _log.Warning("CMS rejected missing references for {Path}: {Refs}; saving without them", path, string.Join(", ", missing));
-                notes?.Add($"Left out references the CMS does not have: {string.Join(", ", missing)}.");
+                notes?.Add(waits > 0
+                    ? $"Left out references the CMS still did not have after {waits} wait(s) of {DamIndexWait.TotalSeconds:0}s: {string.Join(", ", missing)}."
+                    : $"Left out references the CMS does not have: {string.Join(", ", missing)}.");
             }
         }
+    }
+
+    /// <summary>True when every reference is a DAM image that exists in the DAM.</summary>
+    private async Task<bool> AllInDamAsync(ISet<string> refs, CancellationToken cancellationToken)
+    {
+        if (_dam is null || refs.Count == 0)
+            return false;
+        foreach (var r in refs)
+        {
+            if (!r.StartsWith(DamImagePrefix, StringComparison.OrdinalIgnoreCase))
+                return false;
+            try
+            {
+                if (await _dam.GetAssetAsync(r[DamImagePrefix.Length..], "image", cancellationToken) is null)
+                    return false;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _log.Warning(ex, "Could not check DAM image {Ref}", r);
+                return false;
+            }
+        }
+        return true;
     }
 
     internal static HashSet<string> MissingReferences(string? message)

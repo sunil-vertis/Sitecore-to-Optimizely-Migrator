@@ -37,7 +37,7 @@ public sealed class MissingReferenceRetryTests : IDisposable
     }
 
     private Task<MigrationRunResult> RunAsync(IOptimizelyClient cms) =>
-        new MigrationEngine(_sitecore, cms, dam: _dam).RunAsync(new MigrationOptions
+        new MigrationEngine(_sitecore, cms, dam: _dam) { DamIndexWait = TimeSpan.Zero }.RunAsync(new MigrationOptions
         {
             Sitecore = new SitecoreConnectionSettings(),
             Optimizely = new OptimizelyConnectionSettings(),
@@ -58,10 +58,26 @@ public sealed class MissingReferenceRetryTests : IDisposable
 
         var item = Assert.Single(r.Items, i => i.TemplateName == "Gallery Image");
         Assert.Equal(MigrationItemStatus.Created, item.Status);
-        Assert.Contains("Left out references the CMS does not have", item.Message);
+        Assert.Contains("Left out references the CMS still did not have after 4 wait(s)", item.Message);
+        Assert.Equal(1 + 4 + 1, cms.Attempts); // first try, 4 waits, then saved without the image
         var block = Assert.Single(cms.Created, c => c.ContentType == "GalleryImageItem");
         Assert.Equal("IT services", block.Properties["title"]);
         Assert.Null(block.Properties["images"]);
+    }
+
+    [Fact]
+    public async Task New_DAM_image_is_sent_again_until_the_CMS_knows_it()
+    {
+        var cms = new RejectingCms(rejectDamImages: true, rejectTimes: 2); // still indexing for two tries
+
+        var r = await RunAsync(cms);
+
+        var item = Assert.Single(r.Items, i => i.TemplateName == "Gallery Image");
+        Assert.Equal(MigrationItemStatus.Created, item.Status);
+        Assert.DoesNotContain("Left out", item.Message);
+        var block = Assert.Single(cms.Created, c => c.ContentType == "GalleryImageItem");
+        Assert.StartsWith("cms://content/DamImageSource/", Assert.IsType<string>(block.Properties["images"]));
+        Assert.Equal(3, cms.Attempts);
     }
 
     [Fact]
@@ -77,20 +93,22 @@ public sealed class MissingReferenceRetryTests : IDisposable
     }
 
     /// <summary>CMS that rejects DAM image references, or every save, the way the REST API reports it.</summary>
-    private sealed class RejectingCms(bool rejectDamImages) : IOptimizelyClient
+    private sealed class RejectingCms(bool rejectDamImages, int rejectTimes = int.MaxValue) : IOptimizelyClient
     {
         public List<OptimizelyCreateContentRequest> Created { get; } = [];
+        public int Attempts { get; private set; }
         public Task<bool> TestConnectionAsync(CancellationToken cancellationToken = default) => Task.FromResult(true);
 
         public Task<OptimizelyContentResult> CreateContentAsync(OptimizelyCreateContentRequest request, CancellationToken cancellationToken = default)
         {
             if (!request.IsFolder)
             {
+                Attempts++;
                 if (!rejectDamImages)
                     throw new InvalidOperationException("""Create content failed (400): {"detail":"Property 'x' is not defined on content type 'GalleryImageItem'"}""");
 
                 var dam = request.Properties.Values.OfType<string>().FirstOrDefault(v => v.StartsWith("cms://content/DamImageSource/"));
-                if (dam is not null)
+                if (dam is not null && Attempts <= rejectTimes)
                     throw new InvalidOperationException($$"""Create content failed (400): {"detail":"Referenced content '{{dam}}' does not exist.","errors":[{"detail":"Referenced content '{{dam}}' does not exist.","field":"initialVersion.properties.images.value"}]}""");
             }
 
