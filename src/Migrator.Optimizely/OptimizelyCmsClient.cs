@@ -267,7 +267,12 @@ public sealed class OptimizelyCmsClient : IOptimizelyClient
                 var allowed = holder.TryGetProperty("allowedTypes", out var a) && a.ValueKind == JsonValueKind.Array
                     ? a.EnumerateArray().Select(x => x.GetString()).OfType<string>().ToList()
                     : [];
-                schema.Properties[p.Name] = new OptimizelyPropertySchema { Type = type, AllowedTypes = allowed };
+                schema.Properties[p.Name] = new OptimizelyPropertySchema
+                {
+                    Type = type,
+                    AllowedTypes = allowed,
+                    ItemType = type == "array" && holder.TryGetProperty("type", out var it) ? it.GetString() : null
+                };
             }
         }
         return schema;

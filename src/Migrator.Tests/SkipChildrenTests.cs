@@ -86,6 +86,31 @@ public sealed class SkipChildrenTests : IDisposable
     }
 
     [Fact]
+    public async Task Customer_story_in_a_bucket_is_a_page_with_its_components_below_it()
+    {
+        var stories = "/sitecore/content/Ricoh/RA/home/customer-stories";
+        var bucket = Guid.Parse("ADB6CA4F-03EF-4F47-B9AC-9CE2BA53FF97");
+        _sitecore.AddItem(stories + "/2016", "Bucket", bucket, new());
+        _sitecore.AddItem(stories + "/2016/01", "Bucket", bucket, new());
+        _sitecore.AddItem(stories + "/2016/01/westpac", "Customer Story Page", Guid.Parse("52DE6DDE-78D2-4EE9-A699-631F1D8AFDE7"), new()
+        {
+            ["Title"] = "Westpac",
+            ["BrowserTitle"] = "Westpac. A Ricoh Customer Success Story",
+            ["Page Views"] = "not a number"
+        });
+        _sitecore.AddItem(stories + "/2016/01/westpac/Data", "Page Data", Guid.NewGuid(), new());
+        _sitecore.AddItem(stories + "/2016/01/westpac/Data/IT Services", "Gallery Image", ImageTemplate, new() { ["Title"] = "IT services" });
+
+        var r = await RunAsync(stories + "/2016");
+
+        Assert.DoesNotContain(r.Items, i => i.SitecorePath.Contains("westpac") && !i.SitecorePath.EndsWith("/Data") && i.Status is MigrationItemStatus.Failed or MigrationItemStatus.Skipped);
+        var page = Assert.Single(_cms.Created, c => c.DisplayName == "westpac");
+        Assert.Equal("Page", page.ContentType);
+        Assert.Equal("Westpac. A Ricoh Customer Success Story", page.Properties["browserTitle"]);
+        Assert.Contains(_cms.Created, c => c.DisplayName == "IT Services");
+    }
+
+    [Fact]
     public async Task Unmapped_item_at_the_Sitecore_path_still_lets_its_children_migrate()
     {
         _sitecore.AddItem(Root, "Unknown Template", Guid.NewGuid(), new());

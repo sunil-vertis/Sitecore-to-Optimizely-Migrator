@@ -6837,6 +6837,294 @@
       ]
     },
     {
+      "sitecoreTemplateId": "{52DE6DDE-78D2-4EE9-A699-631F1D8AFDE7}",
+      "sitecoreTemplateName": "Customer Story Page",
+      "optimizelyContentType": "Page",
+      "createAs": "page",
+      "ignoreFields": [
+        "ItemIcon",
+        "ItemLanguage",
+        "ItemMedialUrl",
+        "ItemUrl",
+        "ItemVersion",
+        "CloneSource",
+        "__Enable item fallback",
+        "__Lock",
+        "__Published By",
+        "__Published",
+        "__Display name",
+        "__Workflow",
+        "__Workflow state",
+        "__Hide version",
+        "__Valid from",
+        "__Valid to",
+        "__Never publish",
+        "__Publish",
+        "__Unpublish",
+        "__Default workflow",
+        "__Masters",
+        "__Insert Rules",
+        "__Subitems Sorting",
+        "__Context Menu",
+        "__Help link",
+        "__Long description",
+        "__Short description",
+        "__Icon",
+        "__Read Only",
+        "__Tracking",
+        "__Thumbnail",
+        "__Preview",
+        "__Style",
+        "__Editor",
+        "__Editors",
+        "__Originator",
+        "__Source",
+        "__Source Item",
+        "__Semantics",
+        "__Reminder date",
+        "__Reminder recipients",
+        "__Reminder text",
+        "__Archive date",
+        "__Archive Version date",
+        "__Facets",
+        "__Personas",
+        "__Boost",
+        "__Boosting Rules",
+        "__Page Level Test Set Definition",
+        "__Content Test",
+        "__Should Not Organize In Bucket",
+        "__Is Bucket",
+        "__Bucketable",
+        "__Bucket Parent Reference",
+        "__Default View",
+        "__Ribbon",
+        "__Enabled Views",
+        "__Hidden",
+        "Attributes",
+        "NavigationFilter",
+        "MetaKeywords",
+        "MainContent",
+        "RA url",
+        "RAP url",
+        "RHK url",
+        "RKR url",
+        "RVN url",
+        "RMS url",
+        "RNZ url",
+        "RPH url",
+        "RSP url",
+        "RTH url",
+        "RTW url"
+      ],
+      "fields": [
+        {
+          "sitecore": "Title",
+          "optimizely": "title",
+          "kind": "string"
+        },
+        {
+          "sitecore": "BrowserTitle",
+          "optimizely": "browserTitle",
+          "kind": "string"
+        },
+        {
+          "sitecore": "BreadcrumbTitle",
+          "optimizely": "breadcrumbTitle",
+          "kind": "string"
+        },
+        {
+          "sitecore": "Content",
+          "optimizely": "content",
+          "kind": "richText"
+        },
+        {
+          "sitecore": "Subtitle",
+          "optimizely": "subtitle",
+          "kind": "string"
+        },
+        {
+          "sitecore": "Description",
+          "optimizely": "description",
+          "kind": "richText"
+        },
+        {
+          "sitecore": "Alt Title",
+          "optimizely": "altTitle",
+          "kind": "string"
+        },
+        {
+          "sitecore": "Category",
+          "optimizely": "category",
+          "kind": "contentReference"
+        },
+        {
+          "sitecore": "Thumbnail",
+          "optimizely": "thumbnail",
+          "kind": "media"
+        },
+        {
+          "sitecore": "Product Label",
+          "optimizely": "productLabel",
+          "kind": "contentReference"
+        },
+        {
+          "sitecore": "PagePublishDate",
+          "optimizely": "pagePublishDate",
+          "kind": "dateTime"
+        },
+        {
+          "sitecore": "Tags",
+          "optimizely": "tags",
+          "kind": "string"
+        },
+        {
+          "sitecore": "Author",
+          "optimizely": "author",
+          "kind": "contentReference"
+        },
+        {
+          "sitecore": "LinkText",
+          "optimizely": "linkText",
+          "kind": "string"
+        },
+        {
+          "sitecore": "Page Design",
+          "optimizely": "pageDesign",
+          "kind": "contentReference"
+        },
+        {
+          "sitecore": "NavigationClass",
+          "optimizely": "navigationClass",
+          "kind": "contentReference"
+        },
+        {
+          "sitecore": "NavigationTitle",
+          "optimizely": "navigationTitle",
+          "kind": "string"
+        },
+        {
+          "sitecore": "OpenGraphTitle",
+          "optimizely": "openGraphTitle",
+          "kind": "string"
+        },
+        {
+          "sitecore": "OpenGraphDescription",
+          "optimizely": "openGraphDescription",
+          "kind": "string"
+        },
+        {
+          "sitecore": "OpenGraphImageUrl",
+          "optimizely": "openGraphImageUrl",
+          "kind": "contentReference"
+        },
+        {
+          "sitecore": "OpenGraphType",
+          "optimizely": "openGraphType",
+          "kind": "string"
+        },
+        {
+          "sitecore": "OpenGraphSiteName",
+          "optimizely": "openGraphSiteName",
+          "kind": "string"
+        },
+        {
+          "sitecore": "OpenGraphAdmins",
+          "optimizely": "openGraphAdmins",
+          "kind": "string"
+        },
+        {
+          "sitecore": "OpenGraphAppId",
+          "optimizely": "openGraphAppId",
+          "kind": "string"
+        },
+        {
+          "sitecore": "MetaDescription",
+          "optimizely": "metaDescription",
+          "kind": "string"
+        },
+        {
+          "sitecore": "Head",
+          "optimizely": "head",
+          "kind": "string"
+        },
+        {
+          "sitecore": "Body Last",
+          "optimizely": "bodyLast",
+          "kind": "string"
+        },
+        {
+          "sitecore": "ExcludeFromSearch",
+          "optimizely": "excludeFromSearch",
+          "kind": "boolean"
+        },
+        {
+          "sitecore": "Scope",
+          "optimizely": "scope",
+          "kind": "contentReference"
+        },
+        {
+          "sitecore": "ChangeFrequency",
+          "optimizely": "changeFrequency",
+          "kind": "contentReference"
+        },
+        {
+          "sitecore": "Priority",
+          "optimizely": "priority",
+          "kind": "contentReference"
+        },
+        {
+          "sitecore": "HideFromSitemapXml",
+          "optimizely": "hideFromSitemapXml",
+          "kind": "boolean"
+        },
+        {
+          "sitecore": "StickyNotes",
+          "optimizely": "stickyNotes",
+          "kind": "string"
+        },
+        {
+          "sitecore": "Body Css Class",
+          "optimizely": "bodyCssClass",
+          "kind": "string"
+        },
+        {
+          "sitecore": "Body Id",
+          "optimizely": "bodyId",
+          "kind": "string"
+        },
+        {
+          "sitecore": "SxaTags",
+          "optimizely": "sxaTags",
+          "kind": "string"
+        },
+        {
+          "sitecore": "TwitterTitle",
+          "optimizely": "twitterTitle",
+          "kind": "string"
+        },
+        {
+          "sitecore": "TwitterSite",
+          "optimizely": "twitterSite",
+          "kind": "string"
+        },
+        {
+          "sitecore": "TwitterDescription",
+          "optimizely": "twitterDescription",
+          "kind": "string"
+        },
+        {
+          "sitecore": "TwitterImage",
+          "optimizely": "twitterImage",
+          "kind": "contentReference"
+        },
+        {
+          "sitecore": "TwitterCardType",
+          "optimizely": "twitterCardType",
+          "kind": "contentReference"
+        }
+      ]
+    },
+    {
       "sitecoreTemplateId": "{F203C852-1F79-438A-BDED-906C8CF86EB8}",
       "sitecoreTemplateName": "Listing Page",
       "optimizelyContentType": "ListingPage",

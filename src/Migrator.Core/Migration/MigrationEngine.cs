@@ -50,6 +50,7 @@ public sealed class MigrationEngine
     {
         _containerChildren.Clear();
         _damChecked.Clear();
+        _schemas.Clear();
         _itemsById.Clear();
         _itemsByPath.Clear();
         _savedFingerprints.Clear();
@@ -1414,6 +1415,20 @@ public sealed class MigrationEngine
     /// childComponents / childContent: the item's Sitecore children with a component mapping become
     /// entries of the parent's list property, in Sitecore order (see <see cref="ChildItemsKind"/>).
     /// </summary>
+    /// <summary>CMS content type definitions, read once per run (null when they cannot be read).</summary>
+    private readonly Dictionary<string, OptimizelyTypeSchema?> _schemas = new(StringComparer.OrdinalIgnoreCase);
+
+    private async Task<OptimizelyTypeSchema?> CmsSchemaAsync(string key, CancellationToken cancellationToken)
+    {
+        if (!_schemas.TryGetValue(key, out var schema))
+        {
+            try { schema = await _optimizely.GetContentTypeSchemaAsync(key, cancellationToken); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { schema = null; }
+            _schemas[key] = schema;
+        }
+        return schema;
+    }
+
     private async Task<List<object>> BuildChildItemsAsync(
         SitecoreItemDto parent,
         FieldMapping fieldMap,
@@ -1429,6 +1444,17 @@ public sealed class MigrationEngine
         var selected = ChildItemsKind.IsSelected(fieldMap.Kind);
         var typed = selected || string.Equals(fieldMap.Kind, "childComponents", StringComparison.OrdinalIgnoreCase);
 
+        // The CMS property decides the entry format: a list of "content" needs each entry's contentType, a list of
+        // "component" must not have it. Child block types the list does not allow are left out, not sent.
+        var parentType = index.Find(parent)?.OptimizelyContentType;
+        var property = parentType is null ? null
+            : (await CmsSchemaAsync(parentType, cancellationToken))?.Properties.GetValueOrDefault(fieldMap.Optimizely);
+        if (string.Equals(property?.ItemType, "content", StringComparison.OrdinalIgnoreCase))
+            typed = false;
+        else if (string.Equals(property?.ItemType, "component", StringComparison.OrdinalIgnoreCase))
+            typed = true;
+        var notAllowed = new List<string>();
+
         foreach (var child in selected
                      ? await SelectedItemsAsync(parent, fieldMap.Sitecore, cancellationToken)
                      : await _sitecore.GetChildrenAsync(parent.Id, cancellationToken))
@@ -1443,6 +1469,13 @@ public sealed class MigrationEngine
             if (map is null || !string.Equals(map.CreateAs, "component", StringComparison.OrdinalIgnoreCase))
             {
                 notMapped.Add($"{child.Name} ({child.TemplateName})");
+                continue;
+            }
+
+            if (!typed && property is { AllowedTypes.Count: > 0 }
+                && !property.AllowedTypes.Contains(map.OptimizelyContentType, StringComparer.OrdinalIgnoreCase))
+            {
+                notAllowed.Add($"{child.Name} ({map.OptimizelyContentType})");
                 continue;
             }
 
@@ -1462,6 +1495,7 @@ public sealed class MigrationEngine
         notes?.Add($"{fieldMap.Optimizely}: {entries.Count} child item(s)" +
                    (notMapped.Count > 0 ? $"; not mapped, left out: {string.Join(", ", notMapped)}" : "") +
                    (skippedChildren.Count > 0 ? $"; skipped: {string.Join(", ", skippedChildren)}" : "") +
+                   (notAllowed.Count > 0 ? $"; left out, the CMS list only allows {string.Join(", ", property!.AllowedTypes)}: {string.Join(", ", notAllowed)}" : "") +
                    ".");
         return entries;
     }
@@ -1942,17 +1976,7 @@ public sealed class MigrationEngine
         IReadOnlyList<SitecoreItemDto> items, MappingIndex index, MigrationRunResult result, CancellationToken cancellationToken)
     {
         var typeOf = items.ToDictionary(i => i.Id, i => index.Find(i));
-        var schemas = new Dictionary<string, OptimizelyTypeSchema?>(StringComparer.OrdinalIgnoreCase);
-        async Task<OptimizelyTypeSchema?> SchemaAsync(string key)
-        {
-            if (!schemas.TryGetValue(key, out var schema))
-            {
-                try { schema = await _optimizely.GetContentTypeSchemaAsync(key, cancellationToken); }
-                catch (Exception ex) when (ex is not OperationCanceledException) { schema = null; }
-                schemas[key] = schema;
-            }
-            return schema;
-        }
+        Task<OptimizelyTypeSchema?> SchemaAsync(string key) => CmsSchemaAsync(key, cancellationToken);
 
         var warnings = new HashSet<string>();
         foreach (var map in typeOf.Values.OfType<TypeMapping>().DistinctBy(m => m.SitecoreTemplateId))

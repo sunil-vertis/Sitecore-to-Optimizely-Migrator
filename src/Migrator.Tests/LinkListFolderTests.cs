@@ -61,4 +61,48 @@ public sealed class LinkListFolderTests : IDisposable
         });
         Assert.DoesNotContain(_cms.Created, c => c.ContentType == "LinkListLink");
     }
+
+    private Task<MigrationRunResult> RunListAsync(params string[] allowed)
+    {
+        _cms.Schemas["StickyLinkList"] = new Migrator.Core.Abstractions.OptimizelyTypeSchema
+        {
+            Key = "StickyLinkList",
+            Properties = { ["links"] = new() { Type = "array", ItemType = "content", AllowedTypes = [.. allowed] } }
+        };
+        _sitecore.AddItem(Root + "/Software", "Link List", ListTemplate, new() { ["Title"] = "Software" });
+        _sitecore.AddItem(Root + "/Software/Driver", "Link", LinkTemplate, new() { ["Link"] = """<link linktype="external" url="https://example.com/driver" text="Driver" />""" });
+        return new MigrationEngine(_sitecore, _cms).RunAsync(new MigrationOptions
+        {
+            Sitecore = new SitecoreConnectionSettings(),
+            Optimizely = new OptimizelyConnectionSettings(),
+            Paths = new PathSettings { SitecoreSourcePath = Root + "/Software", OptimizelyTargetContainerKey = "downloads" },
+            Mapping = MappingLoader.LoadFromFile(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Config", "mappings", "content-types.json"))),
+            IdMapDatabasePath = _dbPath,
+            DryRun = false
+        });
+    }
+
+    [Fact]
+    public async Task Links_in_a_CMS_content_list_are_sent_with_their_content_type()
+    {
+        var r = await RunListAsync("LinkListLink", "LinkItem");
+
+        Assert.DoesNotContain(r.Items, i => i.Status == MigrationItemStatus.Failed);
+        var list = Assert.Single(_cms.Created, c => c.ContentType == "StickyLinkList");
+        var link = Assert.IsType<Dictionary<string, object?>>(Assert.Single(Assert.IsAssignableFrom<System.Collections.IEnumerable>(list.Properties["links"]).Cast<object>()));
+        Assert.Equal("LinkListLink", link["contentType"]);
+        Assert.NotNull(link["properties"]);
+    }
+
+    [Fact]
+    public async Task Link_type_the_CMS_list_does_not_allow_is_left_out_and_the_list_is_still_saved()
+    {
+        var r = await RunListAsync("LinkItem");
+
+        var item = Assert.Single(r.Items, i => i.TemplateName == "Link List" && i.Status != MigrationItemStatus.Skipped);
+        Assert.Equal(MigrationItemStatus.Created, item.Status);
+        Assert.Contains("the CMS list only allows LinkItem: Driver (LinkListLink)", item.Message);
+        var list = Assert.Single(_cms.Created, c => c.ContentType == "StickyLinkList");
+        Assert.True(!list.Properties.TryGetValue("links", out var links) || links is null || !((System.Collections.IEnumerable)links).Cast<object>().Any());
+    }
 }

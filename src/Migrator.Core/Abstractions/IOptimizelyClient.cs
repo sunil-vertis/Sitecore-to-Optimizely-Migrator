@@ -53,6 +53,9 @@ public sealed class OptimizelyPropertySchema
     public string? Type { get; init; }
     /// <summary>Content types allowed in the property (for an array: in its items). Empty = any.</summary>
     public List<string> AllowedTypes { get; init; } = [];
+    /// <summary>For an array: the type of its items ("content" = any block with its own contentType,
+    /// "component" = one fixed block type).</summary>
+    public string? ItemType { get; init; }
 }
 
 public interface IOptimizelyClient
