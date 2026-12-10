@@ -10954,8 +10954,8 @@
     {
       "sitecoreTemplateId": "{2FB317E5-509A-4BE9-B348-BF79168665C9}",
       "sitecoreTemplateName": "Link List Folder",
-      "optimizelyContentType": "StickyLinkList",
-      "createAs": "component",
+      "optimizelyContentType": "SysContentFolder",
+      "createAs": "folder",
       "ignoreFields": [
         "__Created",
         "__Created by",
@@ -11028,13 +11028,7 @@
         "__Default View",
         "__Enabled Views"
       ],
-      "fields": [
-        {
-          "sitecore": "(child items)",
-          "optimizely": "links",
-          "kind": "childContent"
-        }
-      ]
+      "fields": []
     },
     {
       "sitecoreTemplateId": "{1FDE6F28-BC54-47D4-A99C-FC64C0460F7B}",

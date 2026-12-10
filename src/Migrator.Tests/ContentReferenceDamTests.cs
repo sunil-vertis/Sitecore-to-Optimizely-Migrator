@@ -29,7 +29,7 @@ public sealed class ContentReferenceDamTests : IDisposable
     private static string KindOf(string field, string kind, Dictionary<string, string>? overrides) =>
         overrides is not null && overrides.TryGetValue(field, out var k) ? k : kind;
 
-    private Task<MigrationRunResult> RunAsync(string path, Dictionary<string, string>? kinds = null) =>
+    private Task<MigrationRunResult> RunAsync(string path, Dictionary<string, string>? kinds = null, bool overwrite = false) =>
         new MigrationEngine(_sitecore, _cms, dam: _dam).RunAsync(new MigrationOptions
         {
             Sitecore = new SitecoreConnectionSettings(),
@@ -56,6 +56,7 @@ public sealed class ContentReferenceDamTests : IDisposable
             IdMapDatabasePath = _dbPath,
             DryRun = false,
             UseDam = true,
+            OverwriteExisting = overwrite,
             Dam = new DamConnectionSettings { FolderId = FakeDam.RootFolderId }
         });
 
@@ -115,6 +116,28 @@ public sealed class ContentReferenceDamTests : IDisposable
         var item = r.Items.Single(i => i.SitecorePath == path);
         Assert.Equal(MigrationItemStatus.Created, item.Status);
         Assert.DoesNotContain("not set", item.Message ?? "");
+    }
+
+    [Fact]
+    public async Task Image_deleted_in_the_DAM_since_the_last_run_is_uploaded_again()
+    {
+        var image = _sitecore.AddMedia("/sitecore/media library/Images/Banners/office9.jpg", mimeType: "image/jpeg");
+        var path = Root + "/secondary-header";
+        _sitecore.AddItem(path, "mvp_SitecoreProduct", ProductTemplate, new()
+        {
+            ["ModelDisplayName"] = "Header",
+            ["MainImage"] = $"""<image mediaid="{image.Id:B}" />"""
+        });
+
+        await RunAsync(path);
+        var first = Assert.Single(_dam.AssetsWithGuid(image.Id));
+        _dam.Assets.Remove(first.Id); // deleted in the DAM
+
+        var r = await RunAsync(path, overwrite: true);
+
+        var again = Assert.Single(_dam.AssetsWithGuid(image.Id));
+        Assert.NotEqual(first.Id, again.Id);
+        Assert.Equal($"cms://content/DamImageSource/{again.Id}", _cms.Updated.Last().Properties["mainImage"]);
     }
 
     [Fact]
