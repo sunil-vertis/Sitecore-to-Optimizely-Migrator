@@ -551,6 +551,34 @@ public static class DamReference
             id = id[..cut];
         return id.Length == 0 ? null : $"cms://content/DamImageSource/{id}";
     }
+
+    /// <summary>
+    /// Value for a CMS Link or URL property that the link editor shows as Media: the DAM content source
+    /// (DamImageSource, DamVideoSource, DamRawFileSource) with the asset id, e.g.
+    /// <c>cms://content/DamRawFileSource/{id}</c>. A graph://cmp/… URL is shown as an External link.
+    /// Returns the value unchanged when it is not a DAM reference.
+    /// </summary>
+    public static string AsMediaLinkUrl(string reference)
+    {
+        if (string.IsNullOrWhiteSpace(reference) || !reference.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase))
+            return reference;
+        var rest = reference[Prefix.Length..];
+        var slash = rest.IndexOf('/');
+        if (slash <= 0)
+            return reference;
+        var source = rest[..slash].ToLowerInvariant() switch
+        {
+            "cmp_publicimageasset" => "DamImageSource",
+            "cmp_publicvideoasset" => "DamVideoSource",
+            "cmp_publicrawfileasset" => "DamRawFileSource",
+            _ => null
+        };
+        var id = rest[(slash + 1)..].Trim().Trim('/');
+        var cut = id.IndexOfAny(['?', '#']);
+        if (cut >= 0)
+            id = id[..cut];
+        return source is null || id.Length == 0 ? reference : $"cms://content/{source}/{id}";
+    }
 }
 
 /// <summary>

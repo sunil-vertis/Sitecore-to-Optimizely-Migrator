@@ -97,7 +97,7 @@ public sealed class RelatedProductItemsFolderTests : IDisposable
         Assert.Equal("Pro 8300S", brochure.Properties["searchTitle"]);
         Assert.Equal("Product Brochure", brochure.Properties["type"]);
         var pdf = Assert.Single(_dam.AssetsWithGuid(_brochure.Id));
-        Assert.Equal($"graph://cmp/cmp_PublicRawFileAsset/{pdf.Id}", brochure.Properties["link"]);
+        Assert.Equal($"cms://content/DamRawFileSource/{pdf.Id}", brochure.Properties["link"]);
 
         var driver = blocks.Single(b => b.DisplayName == "Driver");
         Assert.Equal("http://support.ricoh.com/bb/html/dr_ut_e/apc/model/e_36ac/e_36ac.htm", driver.Properties["link"]);

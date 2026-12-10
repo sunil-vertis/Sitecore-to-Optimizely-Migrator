@@ -149,7 +149,7 @@ public sealed class ChildItemListTests : IDisposable
 
         var link = Assert.IsAssignableFrom<IReadOnlyDictionary<string, object?>>(Assert.Single(_cms.Created).Properties["imageLink"]);
         var asset = Assert.Single(_dam.AssetsWithGuid(photo.Id));
-        Assert.Equal($"graph://cmp/cmp_PublicRawFileAsset/{asset.Id}", link["url"]);
+        Assert.Equal($"cms://content/DamRawFileSource/{asset.Id}", link["url"]);
         Assert.Equal("CEO", link["text"]);
         Assert.False(link.ContainsKey("contentKey"));
     }

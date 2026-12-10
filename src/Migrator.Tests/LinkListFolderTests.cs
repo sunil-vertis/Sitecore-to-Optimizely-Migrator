@@ -9,7 +9,7 @@ namespace Migrator.Tests;
 
 /// <summary>
 /// "Find by Product Categories" (Link List Folder) holds Link Lists, each with Links. The CMS StickyLinkList
-/// only takes LinkItem, so the folder became a CMS folder and each Link List its own block with its links.
+/// only takes LinkItem, so the folder became a CMS folder and each Link List its own StickyLinkList block with its links.
 /// </summary>
 public sealed class LinkListFolderTests : IDisposable
 {
@@ -29,7 +29,7 @@ public sealed class LinkListFolderTests : IDisposable
     }
 
     [Fact]
-    public async Task Link_list_folder_is_a_folder_with_one_LinkList_block_per_list()
+    public async Task Link_list_folder_is_a_folder_with_one_StickyLinkList_block_per_list()
     {
         _sitecore.AddItem(Root, "Link List Folder", FolderTemplate, new());
         foreach (var list in new[] { "Office Solutions", "Software" })
@@ -52,7 +52,7 @@ public sealed class LinkListFolderTests : IDisposable
         Assert.DoesNotContain(r.Items, i => i.Status == MigrationItemStatus.Failed);
         var folder = Assert.Single(_cms.Created, c => c.DisplayName == "Find by Product Categories");
         Assert.Equal("SysContentFolder", folder.ContentType);
-        var lists = _cms.Created.Where(c => c.ContentType == "LinkList").ToList();
+        var lists = _cms.Created.Where(c => c.ContentType == "StickyLinkList").ToList();
         Assert.Equal(["Office Solutions", "Software"], lists.Select(l => l.DisplayName));
         Assert.All(lists, l =>
         {

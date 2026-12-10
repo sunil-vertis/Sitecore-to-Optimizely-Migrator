@@ -38,12 +38,12 @@ public sealed class ExistingItemReuseTests : IDisposable
         try { File.Delete(_dbPath); } catch (IOException) { }
     }
 
-    private Task<MigrationRunResult> RunAsync(bool overwrite = true) =>
+    private Task<MigrationRunResult> RunAsync(bool overwrite = true, bool firstLevel = false, string container = "aboutPage") =>
         new MigrationEngine(_sitecore, _cms).RunAsync(new MigrationOptions
         {
             Sitecore = new SitecoreConnectionSettings(),
             Optimizely = new OptimizelyConnectionSettings(),
-            Paths = new PathSettings { SitecoreSourcePath = Root, SourceIsContainer = true, OptimizelyTargetContainerKey = "aboutPage" },
+            Paths = new PathSettings { SitecoreSourcePath = Root, SourceIsContainer = !firstLevel, FirstLevelChildrenOnly = firstLevel, OptimizelyTargetContainerKey = container },
             Mapping = MappingLoader.LoadFromFile(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Config", "mappings", "content-types.json"))),
             IdMapDatabasePath = _dbPath,
             DryRun = false,
@@ -136,6 +136,23 @@ public sealed class ExistingItemReuseTests : IDisposable
         Assert.Contains(("image", "services"), _cms.Moves);
         Assert.Contains("Moved from home to services", Assert.Single(r.Items, i => i.SitecorePath.EndsWith("IT Services") && i.Status == MigrationItemStatus.Updated && i.Message!.StartsWith("Updated")).Message);
         Assert.Empty(_cms.Created);
+    }
+
+    [Fact]
+    public async Task First_level_run_with_another_container_does_not_take_pages_out_of_their_parent()
+    {
+        // About Ricoh's sub-pages run with "First level children" and the Home key: they stay in About Ricoh.
+        using (var idMap = new IdMapStore(_dbPath))
+        {
+            idMap.Upsert(new IdMapEntry { SitecoreItemId = Guid.NewGuid(), OptimizelyKey = "galleriesPage", ContentType = "Page", SourcePath = Root, TargetPath = "", UpdatedAt = DateTimeOffset.UtcNow });
+            idMap.Upsert(new IdMapEntry { SitecoreItemId = _services.Id, OptimizelyKey = "services", ContentType = "SysContentFolder", SourcePath = Root + "/Services", TargetPath = "", UpdatedAt = DateTimeOffset.UtcNow });
+        }
+        _cms.Containers["services"] = "galleriesPage";
+
+        var r = await RunAsync(overwrite: false, firstLevel: true, container: "home");
+
+        Assert.Empty(_cms.Moves);
+        Assert.Contains("Not moved to home", Assert.Single(r.Items, i => i.SitecorePath == Root + "/Services").Message);
     }
 
     [Fact]

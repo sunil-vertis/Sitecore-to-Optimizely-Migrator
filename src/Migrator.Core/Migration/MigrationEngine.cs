@@ -335,10 +335,23 @@ public sealed class MigrationEngine
 
     /// <summary>Moves an existing CMS item under <paramref name="containerKey"/> when it is somewhere else.</summary>
     private async Task MoveUnderParentIfNeededAsync(
-        SitecoreItemDto item, string existingKey, string containerKey, List<string> notes, CancellationToken cancellationToken)
+        SitecoreItemDto item, string existingKey, string containerKey, IdMapStore idMap, List<string> notes, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(containerKey) || string.Equals(existingKey, containerKey, StringComparison.OrdinalIgnoreCase))
             return;
+
+        // Never move an existing page away from the CMS page of its Sitecore parent (for example "First level
+        // children" with the Home key would take About Ricoh's sub-pages out of About Ricoh).
+        var slash = item.Path.TrimEnd('/').LastIndexOf('/');
+        var parentKey = slash > 0 ? idMap.GetOptimizelyKeyByPath(item.Path[..slash]) : null;
+        if (!string.IsNullOrEmpty(parentKey)
+            && !string.Equals(parentKey, containerKey, StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(parentKey, existingKey, StringComparison.OrdinalIgnoreCase)
+            && await _optimizely.ContentExistsAsync(parentKey, cancellationToken))
+        {
+            notes.Add($"Not moved to {containerKey}: its Sitecore parent is the CMS page {parentKey}, so it stays there.");
+            return;
+        }
 
         var currentContainer = await _optimizely.GetContainerAsync(existingKey, cancellationToken);
         if (string.IsNullOrEmpty(currentContainer) || string.Equals(currentContainer, containerKey, StringComparison.OrdinalIgnoreCase))
@@ -1104,7 +1117,7 @@ public sealed class MigrationEngine
             // Moved in Sitecore (or migrated under another parent earlier): put it under the right parent,
             // also when the item itself is not updated (folders, or overwrite off).
             if (!string.IsNullOrEmpty(existingKey))
-                await MoveUnderParentIfNeededAsync(item, existingKey, containerKey, notes, cancellationToken);
+                await MoveUnderParentIfNeededAsync(item, existingKey, containerKey, idMap, notes, cancellationToken);
 
             if (!string.IsNullOrEmpty(existingKey) && (isFolder || !options.OverwriteExisting))
             {
@@ -1366,6 +1379,7 @@ public sealed class MigrationEngine
 
             var value = await transformer.TransformAsync(fieldValue, ctx, cancellationToken);
             value = WithoutDamReferencesInContentReference(fieldMap, value, notes);
+            value = DamLinksAsMedia(value);
             if (value is not null)
                 properties[fieldMap.Optimizely] = value;
         }
@@ -1493,6 +1507,26 @@ public sealed class MigrationEngine
         }
 
         return value;
+    }
+
+    /// <summary>
+    /// Link and URL properties: a DAM file is written as cms://content/Dam…Source/{id} so the CMS link editor
+    /// shows it as Media. graph://cmp/… was saved too, but the editor shows it as an External link.
+    /// </summary>
+    private static object? DamLinksAsMedia(object? value) => value switch
+    {
+        string s => DamReference.AsMediaLinkUrl(s),
+        Dictionary<string, object?> link when link.TryGetValue("url", out var u) && u is string url
+            => WithUrl(link, DamReference.AsMediaLinkUrl(url)),
+        IEnumerable<string> list => list.Select(DamReference.AsMediaLinkUrl).ToList(),
+        IEnumerable<object?> items => items.Select(DamLinksAsMedia).ToList(),
+        _ => value
+    };
+
+    private static Dictionary<string, object?> WithUrl(Dictionary<string, object?> link, string url)
+    {
+        link["url"] = url;
+        return link;
     }
 
     private static List<string> RewriteContentReference(FieldMapping fieldMap, IEnumerable<string> values, List<string>? notes)
@@ -1856,6 +1890,15 @@ public sealed class MigrationEngine
             .FirstOrDefault(key => !idMap.IsOptimizelyKeyMapped(key));
     }
 
+    /// <summary>Same name: item name or display name against the CMS display name or URL segment, ignoring case,
+    /// spaces, dashes and punctuation.</summary>
+    private static bool IsSameItem(SitecoreItemDto item, OptimizelyChildItem page)
+    {
+        static string N(string? v) => new((v ?? "").Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
+        var names = new[] { N(item.Name), N(item.DisplayName) }.Where(n => n.Length > 0).ToHashSet();
+        return names.Contains(N(page.DisplayName)) || names.Contains(N(page.RouteSegment));
+    }
+
     private async Task MapSourceItemToContainerAsync(
         IReadOnlyList<SitecoreItemDto> ordered,
         MigrationOptions options,
@@ -1894,6 +1937,27 @@ public sealed class MigrationEngine
         var previous = idMap.GetOptimizelyKey(root.Id);
         if (string.Equals(previous, container, StringComparison.OrdinalIgnoreCase))
             return;
+
+        // The container already is the CMS page of another Sitecore item (for example About Ricoh's key given
+        // with "Container is this page" while migrating Environment and sustainability): taking it over would
+        // overwrite and rename that page. Use it as the parent instead.
+        var owner = idMap.OtherItemMappedTo(container, root.Id);
+        if (owner is not null)
+        {
+            Report($"{container} is already the CMS page of {owner}, so it is not used as {root.Path}; " +
+                   $"{root.Path} goes inside it instead. Untick 'Container is this page' or give the key of the page for {root.Path}.");
+            return;
+        }
+
+        // The container must be this item's page: same name. Otherwise (the page of another item that is not in
+        // the ID map, for example one made by hand) it would be overwritten and renamed. Use it as the parent instead.
+        var page = await _optimizely.GetItemAsync(container, options.Optimizely.Locale, cancellationToken);
+        if (page is not null && (page.DisplayName is not null || page.RouteSegment is not null) && !IsSameItem(root, page))
+        {
+            Report($"{container} is the CMS page '{page.DisplayName ?? page.RouteSegment}', not {root.Path}, " +
+                   $"so it is not used as its page; {root.Path} goes inside it instead.");
+            return;
+        }
 
         if (options.DryRun)
         {

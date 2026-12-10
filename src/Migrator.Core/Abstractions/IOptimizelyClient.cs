@@ -49,6 +49,10 @@ public interface IOptimizelyClient
     Task<bool> PublishAsync(string contentKey, string locale, CancellationToken cancellationToken = default) =>
         Task.FromResult(false);
 
+    /// <summary>Key, type and names of one item (latest version in the locale), or null when it is unknown.</summary>
+    Task<OptimizelyChildItem?> GetItemAsync(string contentKey, string locale, CancellationToken cancellationToken = default) =>
+        Task.FromResult<OptimizelyChildItem?>(null);
+
     /// <summary>Key of the item's parent (container), or null when it is unknown.</summary>
     Task<string?> GetContainerAsync(string contentKey, CancellationToken cancellationToken = default) =>
         Task.FromResult<string?>(null);

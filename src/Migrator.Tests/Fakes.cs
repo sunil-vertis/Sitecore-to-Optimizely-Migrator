@@ -212,6 +212,10 @@ public sealed class FakeSitecore : ISitecoreClient
 public sealed class RecordingCms : IOptimizelyClient
 {
     public List<OptimizelyCreateContentRequest> Created { get; } = [];
+    public Dictionary<string, OptimizelyChildItem> Items { get; } = new();
+
+    public Task<OptimizelyChildItem?> GetItemAsync(string contentKey, string locale, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Items.TryGetValue(contentKey, out var i) ? i : null);
     public Task<bool> TestConnectionAsync(CancellationToken cancellationToken = default) => Task.FromResult(true);
 
     public Task<OptimizelyContentResult> CreateContentAsync(OptimizelyCreateContentRequest request, CancellationToken cancellationToken = default)

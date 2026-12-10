@@ -10864,7 +10864,7 @@
     {
       "sitecoreTemplateId": "{F7561FFC-C0D8-477F-B53D-2703A4060BE1}",
       "sitecoreTemplateName": "Link List",
-      "optimizelyContentType": "LinkList",
+      "optimizelyContentType": "StickyLinkList",
       "createAs": "component",
       "ignoreFields": [
         "__Created",

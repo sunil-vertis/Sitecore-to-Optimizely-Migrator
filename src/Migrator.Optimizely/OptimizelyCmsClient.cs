@@ -198,6 +198,28 @@ public sealed class OptimizelyCmsClient : IOptimizelyClient
         return true;
     }
 
+    public async Task<OptimizelyChildItem?> GetItemAsync(string contentKey, string locale, CancellationToken cancellationToken = default)
+    {
+        await EnsureTokenAsync(cancellationToken);
+        using var doc = await GetJsonAsync($"content/{contentKey}", cancellationToken);
+        if (doc is null)
+            return null;
+        var contentType = doc.RootElement.TryGetProperty("contentType", out var ct) ? ct.GetString() : null;
+        string? displayName = null, routeSegment = null;
+        foreach (var query in new[] { $"?locales={Uri.EscapeDataString(locale)}&pageSize=1", "?pageSize=1" })
+        {
+            using var versions = await GetJsonAsync($"content/{contentKey}/versions{query}", cancellationToken);
+            if (versions is not null && versions.RootElement.TryGetProperty("items", out var vs)
+                && vs.ValueKind == JsonValueKind.Array && vs.GetArrayLength() > 0)
+            {
+                displayName = vs[0].TryGetProperty("displayName", out var dn) ? dn.GetString() : null;
+                routeSegment = vs[0].TryGetProperty("routeSegment", out var rs) ? rs.GetString() : null;
+                break;
+            }
+        }
+        return new OptimizelyChildItem { Key = contentKey, ContentType = contentType, DisplayName = displayName, RouteSegment = routeSegment };
+    }
+
     public async Task<string?> GetContainerAsync(string contentKey, CancellationToken cancellationToken = default)
     {
         await EnsureTokenAsync(cancellationToken);

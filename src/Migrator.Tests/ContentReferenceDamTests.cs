@@ -162,9 +162,9 @@ public sealed class ContentReferenceDamTests : IDisposable
         var created = Assert.Single(_cms.Created);
         var main = Assert.Single(_dam.AssetsWithGuid(image.Id));
         var side = Assert.Single(_dam.AssetsWithGuid(other.Id));
-        Assert.Equal($"graph://cmp/cmp_PublicRawFileAsset/{main.Id}", created.Properties["mainImage"]);
+        Assert.Equal($"cms://content/DamRawFileSource/{main.Id}", created.Properties["mainImage"]);
         Assert.Equal(
-            [$"graph://cmp/cmp_PublicRawFileAsset/{main.Id}", $"graph://cmp/cmp_PublicRawFileAsset/{side.Id}"],
+            [$"cms://content/DamRawFileSource/{main.Id}", $"cms://content/DamRawFileSource/{side.Id}"],
             Assert.IsAssignableFrom<IEnumerable<string>>(created.Properties["images"]));
         Assert.Equal(2, _dam.Uploads);
     }

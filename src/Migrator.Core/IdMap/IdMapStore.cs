@@ -151,6 +151,15 @@ public sealed class IdMapStore : IDisposable
         return cmd.ExecuteScalar() as string;
     }
 
+    /// <summary>Optimizely key of the item mapped from <paramref name="sitecorePath"/>, or null.</summary>
+    public string? GetOptimizelyKeyByPath(string sitecorePath)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "SELECT OptimizelyKey FROM IdMap WHERE SourcePath = $path COLLATE NOCASE AND ContentType NOT LIKE 'dam:%' LIMIT 1";
+        cmd.Parameters.AddWithValue("$path", sitecorePath.TrimEnd('/'));
+        return cmd.ExecuteScalar() as string;
+    }
+
     /// <summary>True when some Sitecore item is already mapped to this Optimizely key.</summary>
     public bool IsOptimizelyKeyMapped(string optimizelyKey)
     {
@@ -158,6 +167,16 @@ public sealed class IdMapStore : IDisposable
         cmd.CommandText = "SELECT 1 FROM IdMap WHERE OptimizelyKey = $key COLLATE NOCASE LIMIT 1";
         cmd.Parameters.AddWithValue("$key", optimizelyKey);
         return cmd.ExecuteScalar() is not null;
+    }
+
+    /// <summary>Sitecore path of another item already mapped to <paramref name="optimizelyKey"/>, or null.</summary>
+    public string? OtherItemMappedTo(string optimizelyKey, Guid exceptSitecoreItemId)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "SELECT SourcePath FROM IdMap WHERE OptimizelyKey = $key COLLATE NOCASE AND SitecoreItemId <> $id LIMIT 1";
+        cmd.Parameters.AddWithValue("$key", optimizelyKey);
+        cmd.Parameters.AddWithValue("$id", exceptSitecoreItemId.ToString());
+        return cmd.ExecuteScalar() as string;
     }
 
     /// <summary>Entries for the item at <paramref name="sitecorePath"/> and everything under it.</summary>

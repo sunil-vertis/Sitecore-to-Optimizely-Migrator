@@ -63,6 +63,50 @@ public sealed class SourceIsContainerTests : IDisposable
     }
 
     [Fact]
+    public async Task Container_that_is_another_items_page_is_not_taken_over()
+    {
+        // About Ricoh's page key given with "Container is this page" while migrating a sub-page.
+        using (var idMap = new IdMapStore(_dbPath))
+            idMap.Upsert(new IdMapEntry
+            {
+                SitecoreItemId = Guid.NewGuid(), OptimizelyKey = "aboutPage", ContentType = "Page",
+                SourcePath = "/sitecore/content/Ricoh/RA/home/about-ricoh", TargetPath = "", UpdatedAt = DateTimeOffset.UtcNow
+            });
+
+        var r = await RunAsync(sourceIsContainer: true);
+
+        var root = Assert.Single(_cms.Created, c => c.DisplayName == "Image Galleries");
+        Assert.Equal("aboutPage", root.Container);
+        using var check = new IdMapStore(_dbPath);
+        Assert.NotEqual("aboutPage", check.GetOptimizelyKey(_root.Id));
+    }
+
+    [Fact]
+    public async Task Container_with_another_name_is_not_taken_over()
+    {
+        // About Ricoh's page given for Environment and sustainability, and not in the ID map.
+        _cms.Items["aboutPage"] = new Migrator.Core.Abstractions.OptimizelyChildItem { Key = "aboutPage", DisplayName = "About Ricoh", RouteSegment = "about-ricoh" };
+
+        await RunAsync(sourceIsContainer: true);
+
+        Assert.Equal("aboutPage", Assert.Single(_cms.Created, c => c.DisplayName == "Image Galleries").Container);
+        using var idMap = new IdMapStore(_dbPath);
+        Assert.NotEqual("aboutPage", idMap.GetOptimizelyKey(_root.Id));
+    }
+
+    [Fact]
+    public async Task Container_with_the_same_name_is_used_as_the_page()
+    {
+        _cms.Items["aboutPage"] = new Migrator.Core.Abstractions.OptimizelyChildItem { Key = "aboutPage", DisplayName = "Image galleries" };
+
+        await RunAsync(sourceIsContainer: true);
+
+        Assert.DoesNotContain(_cms.Created, c => c.DisplayName == "Image Galleries");
+        using var idMap = new IdMapStore(_dbPath);
+        Assert.Equal("aboutPage", idMap.GetOptimizelyKey(_root.Id));
+    }
+
+    [Fact]
     public async Task Earlier_duplicate_mapping_is_replaced_by_the_container()
     {
         using (var idMap = new IdMapStore(_dbPath))
