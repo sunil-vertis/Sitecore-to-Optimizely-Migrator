@@ -56,7 +56,11 @@ public partial class MainWindow : Window
                 ? credentials.ClientId
                 : credentials.ClientId[..8] + "…";
             DamCredentialsSource.Text = $"Client ID '{idPreview}' from {credentials.SourcePath}";
-            AppendLog($"DAM credentials loaded (clientId '{idPreview}') from {credentials.SourcePath}.");
+            if (!string.IsNullOrWhiteSpace(credentials.FolderId))
+                DamFolderId.Text = credentials.FolderId;
+            AppendLog(string.IsNullOrWhiteSpace(credentials.FolderId)
+                ? $"DAM credentials loaded (clientId '{idPreview}') from {credentials.SourcePath}."
+                : $"DAM credentials loaded (clientId '{idPreview}', folder {credentials.FolderId}) from {credentials.SourcePath}.");
         }
         catch (Exception ex)
         {

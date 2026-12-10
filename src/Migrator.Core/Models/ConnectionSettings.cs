@@ -123,6 +123,9 @@ public sealed class DamCredentials
     public string ClientId { get; set; } = string.Empty;
     public string ClientSecret { get; set; } = string.Empty;
 
+    /// <summary>Default DAM library folder. The window starts with this and can be changed before a run.</summary>
+    public string FolderId { get; set; } = string.Empty;
+
     /// <summary>Absolute path of the file these values were read from. Not part of the JSON.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public string SourcePath { get; set; } = string.Empty;

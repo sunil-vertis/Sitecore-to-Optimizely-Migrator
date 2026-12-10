@@ -160,7 +160,7 @@
 
               <TextBlock Grid.Row="2" Grid.Column="0" Text="DAM folder ID" VerticalAlignment="Center" />
               <TextBox Grid.Row="2" Grid.Column="1" x:Name="DamFolderId" Margin="0,2"
-                       ToolTip="Root folder for migrated media. Empty uses the DAM library root." />
+                       ToolTip="Starts from folderId in Config/cmp.secrets.json. Change it here to use a different folder for this run. Empty uses the DAM library root." />
 
               <CheckBox Grid.Row="3" Grid.Column="1" x:Name="DamMirrorFoldersCheck" IsChecked="True" Margin="0,4,0,4"
                         Content="Mirror Sitecore media library folders under this folder"

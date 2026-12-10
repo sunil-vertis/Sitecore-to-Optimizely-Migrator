@@ -27,6 +27,7 @@ public static class DamCredentialsLoader
 
         credentials.ClientId = credentials.ClientId.Trim();
         credentials.ClientSecret = credentials.ClientSecret.Trim();
+        credentials.FolderId = credentials.FolderId.Trim();
         credentials.SourcePath = path;
 
         if (string.IsNullOrWhiteSpace(credentials.ClientId) ||
