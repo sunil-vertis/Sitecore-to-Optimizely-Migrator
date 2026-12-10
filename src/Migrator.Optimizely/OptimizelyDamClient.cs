@@ -112,7 +112,7 @@ public sealed class OptimizelyDamClient : IDamClient
         using (var form = BuildS3PostBody(metaFields, safeName, mime, data))
         {
             // No bearer token: the presigned URL carries its own signature.
-            using var uploadClient = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+            using var uploadClient = new HttpClient(new Migrator.Core.Http.TransientRetryHandler(new HttpClientHandler())) { Timeout = TimeSpan.FromMinutes(10) };
             using var uploadResponse = await uploadClient.PostAsync(uploadUrl, form, cancellationToken);
             if (!uploadResponse.IsSuccessStatusCode)
             {

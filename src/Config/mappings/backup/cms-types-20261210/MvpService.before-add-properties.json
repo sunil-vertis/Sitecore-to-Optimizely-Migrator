@@ -1,0 +1,351 @@
+{
+  "key": "MvpService",
+  "displayName": "mvp_Service",
+  "baseType": "_component",
+  "isContract": false,
+  "sortOrder": 0,
+  "mayContainTypes": [],
+  "mediaFileExtensions": [],
+  "compositionBehaviors": [],
+  "contracts": [],
+  "created": "2026-12-08T05:58:29.0482423+00:00",
+  "createdBy": "a17d6756de6945a99036d5a6a38efdb1",
+  "lastModified": "2026-12-10T10:40:31.3748812+00:00",
+  "lastModifiedBy": "a17d6756de6945a99036d5a6a38efdb1",
+  "properties": {
+    "modelEDPCode": {
+      "type": "string",
+      "displayName": "Model EDP code",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "commerce",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "modelDisplayName": {
+      "type": "string",
+      "displayName": "Model Display Name",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "commerce",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "modelDescription": {
+      "type": "string",
+      "displayName": "Model Description",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "commerce",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "mainImage": {
+      "type": "contentReference",
+      "displayName": "Main Image",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "commerce",
+      "sortOrder": 0,
+      "allowedTypes": [
+        "_image"
+      ],
+      "restrictedTypes": []
+    },
+    "thumbnailImage": {
+      "type": "contentReference",
+      "displayName": "Thumbnail Image",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "commerce",
+      "sortOrder": 0,
+      "allowedTypes": [
+        "_image"
+      ],
+      "restrictedTypes": []
+    },
+    "backToResultsText": {
+      "type": "string",
+      "displayName": "Back to results Text",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "displaytext",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "relatedProductsText": {
+      "type": "string",
+      "displayName": "Related products text",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "displaytext",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "relatedItemsText": {
+      "type": "string",
+      "displayName": "Related items text",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "displaytext",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "isNewProduct": {
+      "type": "boolean",
+      "displayName": "Is new product",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "displaytext",
+      "sortOrder": 0,
+      "indexingType": "queryable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "contentMetaTags": {
+      "type": "array",
+      "displayName": "ContentMetaTags",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "general",
+      "sortOrder": 0,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "items": {
+        "type": "content",
+        "allowedTypes": [
+          "_component"
+        ],
+        "restrictedTypes": []
+      }
+    },
+    "alternateImage": {
+      "type": "link",
+      "displayName": "AlternateImage",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "general",
+      "sortOrder": 0,
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "cssCategory": {
+      "type": "contentReference",
+      "displayName": "CssCategory",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "general",
+      "sortOrder": 0,
+      "allowedTypes": [
+        "_component"
+      ],
+      "restrictedTypes": []
+    },
+    "productLaunchDate": {
+      "type": "dateTime",
+      "displayName": "Product Launch Date",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "general",
+      "sortOrder": 0,
+      "indexingType": "queryable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "images": {
+      "type": "array",
+      "displayName": "Images",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "media",
+      "sortOrder": 0,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "items": {
+        "type": "content",
+        "allowedTypes": [
+          "_image"
+        ],
+        "restrictedTypes": []
+      }
+    },
+    "priceTitleText": {
+      "type": "string",
+      "displayName": "PriceTitleText",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "pricingdisplay",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "priceShortDescription": {
+      "type": "string",
+      "displayName": "PriceShortDescription",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "pricingdisplay",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "priceStartFromText": {
+      "type": "string",
+      "displayName": "PriceStartFromText",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "pricingdisplay",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "requestQuoteText": {
+      "type": "string",
+      "displayName": "RequestQuoteText",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "pricingdisplay",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "pricing": {
+      "type": "float",
+      "displayName": "Pricing",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "pricingdisplay",
+      "sortOrder": 0,
+      "indexingType": "queryable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "supplies": {
+      "type": "array",
+      "displayName": "Supplies",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "productrelationships",
+      "sortOrder": 0,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "items": {
+        "type": "content",
+        "allowedTypes": [
+          "_component"
+        ],
+        "restrictedTypes": []
+      }
+    },
+    "accessories": {
+      "type": "array",
+      "displayName": "Accessories",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "productrelationships",
+      "sortOrder": 0,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "items": {
+        "type": "content",
+        "allowedTypes": [
+          "_component"
+        ],
+        "restrictedTypes": []
+      }
+    },
+    "relatedProducts": {
+      "type": "array",
+      "displayName": "Related Products",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "productrelationships",
+      "sortOrder": 0,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "items": {
+        "type": "content",
+        "allowedTypes": [
+          "_component"
+        ],
+        "restrictedTypes": []
+      }
+    },
+    "relatedItems": {
+      "type": "array",
+      "displayName": "Related Items",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "relatedmedia",
+      "sortOrder": 0,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "items": {
+        "type": "content",
+        "allowedTypes": [
+          "_component"
+        ],
+        "restrictedTypes": []
+      }
+    },
+    "contentItems": {
+      "type": "array",
+      "displayName": "Content Items",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "relatedcontent",
+      "sortOrder": 0,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "items": {
+        "type": "content",
+        "allowedTypes": [
+          "_component"
+        ],
+        "restrictedTypes": []
+      }
+    },
+    "serviceDescription": {
+      "type": "richText",
+      "displayName": "Service Description",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "servicedetails",
+      "sortOrder": 0,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "servicePreamble": {
+      "type": "richText",
+      "displayName": "Service Preamble",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "servicedetails",
+      "sortOrder": 0,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    }
+  }
+}

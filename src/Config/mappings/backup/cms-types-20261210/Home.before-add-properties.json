@@ -1,0 +1,705 @@
+{
+  "key": "Home",
+  "displayName": "Home",
+  "baseType": "_page",
+  "isContract": false,
+  "sortOrder": 0,
+  "mayContainTypes": [
+    "Article",
+    "StandardExperience",
+    "BlogPage",
+    "EventPage",
+    "ListingPage",
+    "Page",
+    "ProductCategoryPage",
+    "RedirectPage",
+    "folderPage"
+  ],
+  "mediaFileExtensions": [],
+  "compositionBehaviors": [],
+  "contracts": [],
+  "created": "2026-11-26T00:58:56.2142737+00:00",
+  "createdBy": "a17d6756de6945a99036d5a6a38efdb1",
+  "lastModified": "2026-12-10T10:41:04.8088137+00:00",
+  "lastModifiedBy": "a17d6756de6945a99036d5a6a38efdb1",
+  "properties": {
+    "title": {
+      "type": "string",
+      "displayName": "Title",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "browserTitle": {
+      "type": "string",
+      "displayName": "Browser Title",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "altTitle": {
+      "type": "string",
+      "displayName": "Alt Title",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "linkText": {
+      "type": "string",
+      "displayName": "Link Text",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "category": {
+      "type": "contentReference",
+      "displayName": "Category",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 0,
+      "allowedTypes": [
+        "_component"
+      ],
+      "restrictedTypes": []
+    },
+    "breadcrumbTitle": {
+      "type": "string",
+      "displayName": "Breadcrumb Title",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "thumbnail": {
+      "type": "link",
+      "displayName": "Thumbnail",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 0,
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "productLabel": {
+      "type": "contentReference",
+      "displayName": "Product Label",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 0,
+      "allowedTypes": [
+        "_component"
+      ],
+      "restrictedTypes": []
+    },
+    "content": {
+      "type": "richText",
+      "displayName": "Content",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 0,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "pageViews": {
+      "type": "float",
+      "displayName": "Page Views",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 0,
+      "indexingType": "queryable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "subtitle": {
+      "type": "string",
+      "displayName": "Subtitle",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "pagePublishDate": {
+      "type": "dateTime",
+      "displayName": "Page Publish Date",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 0,
+      "indexingType": "queryable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "description": {
+      "type": "richText",
+      "displayName": "Description",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 0,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "tags": {
+      "type": "string",
+      "displayName": "Tags",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "author": {
+      "type": "contentReference",
+      "displayName": "Author",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 0,
+      "allowedTypes": [
+        "_component"
+      ],
+      "restrictedTypes": []
+    },
+    "openGraphTitle": {
+      "type": "string",
+      "displayName": "OpenGraphTitle",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opengraph",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "openGraphDescription": {
+      "type": "string",
+      "displayName": "OpenGraphDescription",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opengraph",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "openGraphImageUrl": {
+      "type": "contentReference",
+      "displayName": "OpenGraphImageUrl",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opengraph",
+      "sortOrder": 0,
+      "allowedTypes": [
+        "_image"
+      ],
+      "restrictedTypes": []
+    },
+    "openGraphType": {
+      "type": "string",
+      "displayName": "OpenGraphType",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opengraph",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "openGraphSiteName": {
+      "type": "string",
+      "displayName": "OpenGraphSiteName",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opengraph",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "openGraphAdmins": {
+      "type": "string",
+      "displayName": "OpenGraphAdmins",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opengraph",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "openGraphAppId": {
+      "type": "string",
+      "displayName": "OpenGraphAppId",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opengraph",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "metaKeywords": {
+      "type": "array",
+      "displayName": "MetaKeywords",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "pagemetaproperties",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "items": {
+        "type": "string",
+        "allowedTypes": [],
+        "restrictedTypes": []
+      }
+    },
+    "metaDescription": {
+      "type": "string",
+      "displayName": "MetaDescription",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "pagemetaproperties",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "excludeFromSearch": {
+      "type": "boolean",
+      "displayName": "Exclude From Search",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "search",
+      "sortOrder": 0,
+      "indexingType": "queryable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "changeFrequency": {
+      "type": "contentReference",
+      "displayName": "Change frequency",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "sitemapsettings",
+      "sortOrder": 0,
+      "allowedTypes": [
+        "_component"
+      ],
+      "restrictedTypes": []
+    },
+    "priority": {
+      "type": "contentReference",
+      "displayName": "Priority",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "sitemapsettings",
+      "sortOrder": 0,
+      "allowedTypes": [
+        "_component"
+      ],
+      "restrictedTypes": []
+    },
+    "bodyCssClass": {
+      "type": "string",
+      "displayName": "Body Css Class",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "styling",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "bodyId": {
+      "type": "string",
+      "displayName": "Body Id",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "styling",
+      "sortOrder": 0,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "siteHeader": {
+      "type": "contentReference",
+      "displayName": "Site Header",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "sitesettings",
+      "sortOrder": 1,
+      "allowedTypes": [
+        "GlobalHeader"
+      ],
+      "restrictedTypes": []
+    },
+    "siteFooter": {
+      "type": "contentReference",
+      "displayName": "Site Footer",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "sitesettings",
+      "sortOrder": 2,
+      "allowedTypes": [
+        "Footer"
+      ],
+      "restrictedTypes": []
+    },
+    "navigationTitle": {
+      "type": "string",
+      "displayName": "NavigationTitle",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "deprecated",
+      "sortOrder": 10,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "navigationClass": {
+      "type": "contentReference",
+      "displayName": "NavigationClass",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "deprecated",
+      "sortOrder": 20,
+      "allowedTypes": [
+        "_component"
+      ],
+      "restrictedTypes": []
+    },
+    "navigationFilter": {
+      "type": "array",
+      "displayName": "NavigationFilter",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "deprecated",
+      "sortOrder": 30,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "items": {
+        "type": "content",
+        "allowedTypes": [
+          "_component"
+        ],
+        "restrictedTypes": []
+      }
+    },
+    "attributes": {
+      "type": "array",
+      "displayName": "Attributes",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "deprecated",
+      "sortOrder": 40,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "items": {
+        "type": "string",
+        "allowedTypes": [],
+        "restrictedTypes": []
+      }
+    },
+    "MainContent": {
+      "type": "array",
+      "displayName": "Main Content",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 40,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "items": {
+        "type": "content",
+        "allowedTypes": [
+          "_video",
+          "_image",
+          "Testimonial",
+          "LatestNewsEventsList",
+          "newsitem",
+          "eventitem",
+          "CustomDivider",
+          "DynamicSpacing",
+          "HTMLCode",
+          "IFrameStandard",
+          "Text",
+          "CarouselBanner",
+          "CarouselBannerSlide",
+          "CarouselMulti",
+          "CarouselMultiSlide",
+          "CarouselStandard",
+          "CarouselStandardSlide",
+          "Cards",
+          "CardItem",
+          "GalleryImage",
+          "LogoCarousel",
+          "Title",
+          "Breadcrumb",
+          "Panels",
+          "PanelItem",
+          "SecondaryHeader",
+          "RelatedArticleList",
+          "RelatedArticleItem",
+          "MainHeading",
+          "ArticleListingConfiguration",
+          "TwoTextColumns",
+          "SplitWidthHeroList",
+          "SplitWidthHeroItem",
+          "StickyLinkList",
+          "LinkItem",
+          "Share",
+          "LinkList",
+          "LinkListLink",
+          "BannerWithTextPanel",
+          "CalloutText",
+          "CalloutTextTwoColumns",
+          "FeaturedArticles",
+          "PageContent",
+          "OptiFormsContainerData",
+          "CardWhyRicohList",
+          "CardPartnerTwoColumn",
+          "SplitTextWithList",
+          "CustomerStoryPage",
+          "Message",
+          "HomeBanner",
+          "RibbonList",
+          "RibbonItem",
+          "ServicesTabbedContent",
+          "ServicesTabbedContentTab",
+          "LinkedBoxedContent",
+          "CampaignBanner",
+          "CustomerStoriesCarousel",
+          "CustomerStoriesCarouselItem",
+          "InsightCards",
+          "InsightCardItem",
+          "AboutCards",
+          "AboutCardItem",
+          "CarouselMultiWithArticles",
+          "IconMirrorList",
+          "IconMirrorItem",
+          "CtaFeature",
+          "TabNavigationTwoColumns",
+          "RedirectNoticeDatasource",
+          "TabNavigationTwoColumnsTab",
+          "TabNavigationTwoColumnsTabItem",
+          "AccordionRicoh",
+          "AccordionRicohItem",
+          "LetsConnect",
+          "Carousel",
+          "CarouselSlide",
+          "CardPartners",
+          "RecommendedResourcesStatic",
+          "RecommendedResourcesStaticPageLink",
+          "ImageGalleryWithPopup",
+          "ButtonDefault",
+          "RecommendedResources",
+          "ResponsiveTable",
+          "ProductDetailHeader",
+          "ProductAccordion",
+          "ProductComparison",
+          "ProductMetaTags",
+          "ProductListing",
+          "FeaturedProduct",
+          "CompareToolbar",
+          "DownloadTabs",
+          "DownloadTabItem",
+          "RecommendedProducts",
+          "ProductLinkList",
+          "MvpSearchResults",
+          "StoreFinder",
+          "TocBlock",
+          "RelatedProductsCarousel",
+          "StandardContainer",
+          "FluidContainer",
+          "DivContainer",
+          "TwoColumn",
+          "ColumnSplitter",
+          "RowSplitter"
+        ],
+        "restrictedTypes": []
+      }
+    },
+    "pageDesign": {
+      "type": "contentReference",
+      "displayName": "Page Design",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "deprecated",
+      "sortOrder": 50,
+      "allowedTypes": [
+        "_component"
+      ],
+      "restrictedTypes": []
+    },
+    "twitterTitle": {
+      "type": "string",
+      "displayName": "TwitterTitle",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "deprecated",
+      "sortOrder": 60,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "twitterSite": {
+      "type": "string",
+      "displayName": "TwitterSite",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "deprecated",
+      "sortOrder": 70,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "twitterDescription": {
+      "type": "string",
+      "displayName": "TwitterDescription",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "deprecated",
+      "sortOrder": 80,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "twitterImage": {
+      "type": "contentReference",
+      "displayName": "TwitterImage",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "deprecated",
+      "sortOrder": 90,
+      "allowedTypes": [
+        "_image"
+      ],
+      "restrictedTypes": []
+    },
+    "twitterCardType": {
+      "type": "contentReference",
+      "displayName": "TwitterCardType",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "deprecated",
+      "sortOrder": 100,
+      "allowedTypes": [
+        "_component"
+      ],
+      "restrictedTypes": []
+    },
+    "sxaTags": {
+      "type": "string",
+      "displayName": "Tags",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "deprecated",
+      "sortOrder": 110,
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "stickyNotes": {
+      "type": "string",
+      "displayName": "StickyNotes",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "deprecated",
+      "sortOrder": 120,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "scope": {
+      "type": "contentReference",
+      "displayName": "Scope",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "deprecated",
+      "sortOrder": 130,
+      "allowedTypes": [
+        "_component"
+      ],
+      "restrictedTypes": []
+    },
+    "head": {
+      "type": "string",
+      "displayName": "Head",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "styling",
+      "sortOrder": 900,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "hideFromSitemapXml": {
+      "type": "boolean",
+      "displayName": "HideFromSitemapXml",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "sitemapsettings",
+      "sortOrder": 900,
+      "indexingType": "queryable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "bodyLast": {
+      "type": "string",
+      "displayName": "Body Last",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "styling",
+      "sortOrder": 910,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "hideFromBreadcrumb": {
+      "type": "boolean",
+      "displayName": "Hide From Breadcrumb",
+      "description": "Omit this page from the breadcrumb trail. Ancestor and child pages stay in the trail.",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "sitemapsettings",
+      "sortOrder": 910,
+      "indexingType": "queryable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    }
+  }
+}

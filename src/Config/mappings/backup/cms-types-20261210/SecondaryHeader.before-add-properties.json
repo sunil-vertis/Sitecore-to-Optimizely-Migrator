@@ -1,0 +1,41 @@
+{
+  "key": "SecondaryHeader",
+  "displayName": "Secondary Header",
+  "baseType": "_component",
+  "isContract": false,
+  "sortOrder": 0,
+  "mayContainTypes": [],
+  "mediaFileExtensions": [],
+  "compositionBehaviors": [],
+  "contracts": [],
+  "created": "2026-11-26T00:58:56.2142737+00:00",
+  "createdBy": "a17d6756de6945a99036d5a6a38efdb1",
+  "lastModified": "2026-12-10T10:40:31.3748812+00:00",
+  "lastModifiedBy": "a17d6756de6945a99036d5a6a38efdb1",
+  "properties": {
+    "smallImage": {
+      "type": "contentReference",
+      "displayName": "Mobile Image",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "general",
+      "sortOrder": 0,
+      "allowedTypes": [
+        "_image"
+      ],
+      "restrictedTypes": []
+    },
+    "largeImage": {
+      "type": "contentReference",
+      "displayName": "Desktop Image",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "general",
+      "sortOrder": 0,
+      "allowedTypes": [
+        "_image"
+      ],
+      "restrictedTypes": []
+    }
+  }
+}

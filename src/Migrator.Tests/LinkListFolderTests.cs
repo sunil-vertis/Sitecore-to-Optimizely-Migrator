@@ -58,7 +58,38 @@ public sealed class LinkListFolderTests : IDisposable
         {
             Assert.Equal("cms1", l.Container);
             Assert.Equal(2, Assert.IsAssignableFrom<System.Collections.IEnumerable>(l.Properties["links"]).Cast<object>().Count());
+            Assert.Equal(l.DisplayName, l.Properties["Title"]);
         });
         Assert.DoesNotContain(_cms.Created, c => c.ContentType == "LinkListLink");
+    }
+
+    [Fact]
+    public async Task Child_block_type_the_CMS_does_not_allow_is_reported_before_saving()
+    {
+        _cms.Schemas["StickyLinkList"] = new Migrator.Core.Abstractions.OptimizelyTypeSchema
+        {
+            Key = "StickyLinkList",
+            Properties =
+            {
+                ["title"] = new() { Type = "string" },
+                ["links"] = new() { Type = "array", AllowedTypes = ["LinkItem"] }
+            }
+        };
+        _cms.Schemas["LinkListLink"] = new Migrator.Core.Abstractions.OptimizelyTypeSchema { Key = "LinkListLink", Exists = false };
+        _sitecore.AddItem(Root, "Link List Folder", FolderTemplate, new());
+        _sitecore.AddItem(Root + "/Software", "Link List", ListTemplate, new() { ["Title"] = "Software" });
+        _sitecore.AddItem(Root + "/Software/Driver", "Link", LinkTemplate, new() { ["Link"] = "" });
+
+        var r = await new MigrationEngine(_sitecore, _cms).RunAsync(new MigrationOptions
+        {
+            Sitecore = new SitecoreConnectionSettings(),
+            Optimizely = new OptimizelyConnectionSettings(),
+            Paths = new PathSettings { SitecoreSourcePath = Root, OptimizelyTargetContainerKey = "downloads" },
+            Mapping = MappingLoader.LoadFromFile(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Config", "mappings", "content-types.json"))),
+            IdMapDatabasePath = _dbPath
+        });
+
+        Assert.Contains(r.Warnings, w => w.Contains("StickyLinkList.links only allows LinkItem") && w.Contains("LinkListLink"));
+        Assert.Contains(r.Warnings, w => w.Contains("LinkListLink, which does not exist"));
     }
 }

@@ -1,0 +1,5226 @@
+{
+  "key": "SitecoreProduct",
+  "displayName": "Product",
+  "baseType": "_component",
+  "isContract": false,
+  "sortOrder": 0,
+  "mayContainTypes": [],
+  "mediaFileExtensions": [],
+  "compositionBehaviors": [],
+  "contracts": [],
+  "created": "2026-11-26T00:58:56.2142737+00:00",
+  "createdBy": "a17d6756de6945a99036d5a6a38efdb1",
+  "lastModified": "2026-12-10T10:40:31.3748812+00:00",
+  "lastModifiedBy": "a17d6756de6945a99036d5a6a38efdb1",
+  "properties": {
+    "snapshot": {
+      "type": "richText",
+      "displayName": "Snapshot",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "snapshot",
+      "sortOrder": 10,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "sellingPoints": {
+      "type": "richText",
+      "displayName": "In page content",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "catalogue",
+      "sortOrder": 10,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "configStandardDocumentServer": {
+      "type": "richText",
+      "displayName": "Document server",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "configuration",
+      "sortOrder": 10,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "physicalDimensions": {
+      "type": "richText",
+      "displayName": "Physical dimensions (W x D x H)—other",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "physicaldimensions",
+      "sortOrder": 10,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "opticalProjectionSystem": {
+      "type": "string",
+      "displayName": "Projection system",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 10,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "avgMonthlyVolume": {
+      "type": "string",
+      "displayName": "Average monthly volume",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "reliability",
+      "sortOrder": 10,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "touchTechnology": {
+      "type": "string",
+      "displayName": "Touch technology",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "touchsystem",
+      "sortOrder": 10,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "supplyYields": {
+      "type": "richText",
+      "displayName": "Supply yields",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "supplyyields",
+      "sortOrder": 10,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "mediaGeneralStandardInputCapacity": {
+      "type": "richText",
+      "displayName": "Standard input capacity (sheets)",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "mediahandling",
+      "sortOrder": 10,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "connectInterfacesStandard": {
+      "type": "richText",
+      "displayName": "Interfaces - standard",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "connectivity",
+      "sortOrder": 10,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copySpeed": {
+      "type": "richText",
+      "displayName": "Copy speed",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 10,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "printSpeedColour": {
+      "type": "richText",
+      "displayName": "Print speed colour",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 10,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "scanSpeed": {
+      "type": "richText",
+      "displayName": "Scan speed",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 10,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "faxTypes": {
+      "type": "richText",
+      "displayName": "Fax types",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 10,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "securityKensingtonLock": {
+      "type": "string",
+      "displayName": "Kensington lock",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "securityfeatures",
+      "sortOrder": 10,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "supportedOpEnvWindows": {
+      "type": "richText",
+      "displayName": "Windows",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "supportedoperatingenvironment",
+      "sortOrder": 10,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "softwareStandard": {
+      "type": "richText",
+      "displayName": "Standard",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "softwareandsolutions",
+      "sortOrder": 10,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "powerSource": {
+      "type": "richText",
+      "displayName": "Power source",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "environmentalfeatures",
+      "sortOrder": 10,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "accessVisual": {
+      "type": "richText",
+      "displayName": "Visual",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "accessibilityfeatures",
+      "sortOrder": 10,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "standardFeaturesHidden": {
+      "type": "string",
+      "displayName": "Standard Features Hidden",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "features",
+      "sortOrder": 10,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "filterPPCategory": {
+      "type": "array",
+      "displayName": "FilterPPCategory",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "filtersonly",
+      "sortOrder": 10,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "items": {
+        "type": "content",
+        "allowedTypes": [
+          "_component"
+        ],
+        "restrictedTypes": []
+      }
+    },
+    "modelEDPCode": {
+      "type": "string",
+      "displayName": "Model EDP code",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "commerce",
+      "sortOrder": 10,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "supersededText": {
+      "type": "string",
+      "displayName": "Superseded Text",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "displaytext",
+      "sortOrder": 10,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "images": {
+      "type": "array",
+      "displayName": "Images",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "media",
+      "sortOrder": 10,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "items": {
+        "type": "content",
+        "allowedTypes": [
+          "_image"
+        ],
+        "restrictedTypes": []
+      }
+    },
+    "supplies": {
+      "type": "array",
+      "displayName": "Supplies",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "productrelationships",
+      "sortOrder": 10,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "items": {
+        "type": "content",
+        "allowedTypes": [
+          "_component"
+        ],
+        "restrictedTypes": []
+      }
+    },
+    "contentMetaTags": {
+      "type": "array",
+      "displayName": "Content Meta Tags",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 10,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "items": {
+        "type": "content",
+        "allowedTypes": [
+          "ContentMetaTag"
+        ],
+        "restrictedTypes": []
+      }
+    },
+    "relatedItems": {
+      "type": "array",
+      "displayName": "Related Items",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "relatedmedia",
+      "sortOrder": 10,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "items": {
+        "type": "content",
+        "allowedTypes": [
+          "_component"
+        ],
+        "restrictedTypes": []
+      }
+    },
+    "contentItems": {
+      "type": "array",
+      "displayName": "Content Items",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "relatedcontent",
+      "sortOrder": 10,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "items": {
+        "type": "content",
+        "allowedTypes": [
+          "_component"
+        ],
+        "restrictedTypes": []
+      }
+    },
+    "serviceDescription": {
+      "type": "richText",
+      "displayName": "Service Description",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "servicedetails",
+      "sortOrder": 10,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "keyProductFeatures01": {
+      "type": "string",
+      "displayName": "Key feature 01",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "catalogue",
+      "sortOrder": 20,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "configStandardCPU": {
+      "type": "string",
+      "displayName": "CPU",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "configuration",
+      "sortOrder": 20,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "weightMainframe": {
+      "type": "string",
+      "displayName": "Weight—mainframe",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "physicaldimensions",
+      "sortOrder": 20,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "resolution": {
+      "type": "string",
+      "displayName": "Resolution",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 20,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "averageMonthlyStatement": {
+      "type": "string",
+      "displayName": "Average volume statement",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "reliability",
+      "sortOrder": 20,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "touchPoints": {
+      "type": "string",
+      "displayName": "Touch points",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "touchsystem",
+      "sortOrder": 20,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "paperHandlingOutputConfiguration3rdParty": {
+      "type": "richText",
+      "displayName": "Paper output configuration - 3rd Party",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "mediahandling",
+      "sortOrder": 20,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "connectInterfacesOptional": {
+      "type": "richText",
+      "displayName": "Interfaces - optional",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "connectivity",
+      "sortOrder": 20,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyMinimumSize": {
+      "type": "richText",
+      "displayName": "Minimum size",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 20,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "printPrinthead": {
+      "type": "richText",
+      "displayName": "Printhead",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 20,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "scanCompression": {
+      "type": "richText",
+      "displayName": "Scanner compression methods",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 20,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "faxG3TransmissionSpeed": {
+      "type": "richText",
+      "displayName": "G3 fax transmission speed",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 20,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "securityPasswordProtect": {
+      "type": "string",
+      "displayName": "Password protection of device",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "securityfeatures",
+      "sortOrder": 20,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "supportedOpEnvPointClick": {
+      "type": "richText",
+      "displayName": "Point and Print",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "supportedoperatingenvironment",
+      "sortOrder": 20,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "softwareOptional": {
+      "type": "richText",
+      "displayName": "Optional",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "softwareandsolutions",
+      "sortOrder": 20,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "enviroRecoveryTime": {
+      "type": "richText",
+      "displayName": "Recovery time",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "environmentalfeatures",
+      "sortOrder": 20,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "accessSeated": {
+      "type": "richText",
+      "displayName": "Seated users",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "accessibilityfeatures",
+      "sortOrder": 20,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "filterPrintSpeed": {
+      "type": "array",
+      "displayName": "FilterPrintSpeed",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "filtersonly",
+      "sortOrder": 20,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "items": {
+        "type": "content",
+        "allowedTypes": [
+          "_component"
+        ],
+        "restrictedTypes": []
+      }
+    },
+    "backToResultsText": {
+      "type": "string",
+      "displayName": "Back to results Text",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "displaytext",
+      "sortOrder": 20,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "accessories": {
+      "type": "array",
+      "displayName": "Accessories",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "productrelationships",
+      "sortOrder": 20,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "items": {
+        "type": "content",
+        "allowedTypes": [
+          "_component"
+        ],
+        "restrictedTypes": []
+      }
+    },
+    "servicePreamble": {
+      "type": "richText",
+      "displayName": "Service Preamble",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "servicedetails",
+      "sortOrder": 20,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "specificationText": {
+      "type": "string",
+      "displayName": "Specifications Text",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 20,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "keyProductFeatures02": {
+      "type": "string",
+      "displayName": "Key feature 02",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "catalogue",
+      "sortOrder": 30,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "configStandardMemoryStandard": {
+      "type": "richText",
+      "displayName": "Memory - standard",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "configuration",
+      "sortOrder": 30,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "physicalWeight": {
+      "type": "richText",
+      "displayName": "Weight—other",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "physicaldimensions",
+      "sortOrder": 30,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "opticalRefreshRate": {
+      "type": "string",
+      "displayName": "Refresh rate",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 30,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "maxMonthlyVolume": {
+      "type": "string",
+      "displayName": "Max monthly volume",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "reliability",
+      "sortOrder": 30,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "touchResolution": {
+      "type": "string",
+      "displayName": "Touch resolution",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "touchsystem",
+      "sortOrder": 30,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "garmentHandling": {
+      "type": "richText",
+      "displayName": "Garment handling",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "mediahandling",
+      "sortOrder": 30,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "networkCapable": {
+      "type": "string",
+      "displayName": "Network capable",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "connectivity",
+      "sortOrder": 30,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyNonScanningArea": {
+      "type": "richText",
+      "displayName": "Non-scanning area",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 30,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "printTonerDevelopment": {
+      "type": "richText",
+      "displayName": "Toner development",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 30,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "scanOriginalSize": {
+      "type": "string",
+      "displayName": "Original size",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 30,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "faxPageMemorySize": {
+      "type": "richText",
+      "displayName": "Page memory size",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 30,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "securityUnauthorisedCopyProtection": {
+      "type": "string",
+      "displayName": "Unauthorised copy protection",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "securityfeatures",
+      "sortOrder": 30,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "supportedOpEnvCitrix": {
+      "type": "richText",
+      "displayName": "Citrix support",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "supportedoperatingenvironment",
+      "sortOrder": 30,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "softwareMobileApps": {
+      "type": "richText",
+      "displayName": "Mobile apps",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "softwareandsolutions",
+      "sortOrder": 30,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "enviroSoundPowerLevel": {
+      "type": "richText",
+      "displayName": "Sound power level",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "environmentalfeatures",
+      "sortOrder": 30,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "accessArmMobility": {
+      "type": "richText",
+      "displayName": "Arm or mobility disabilities",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "accessibilityfeatures",
+      "sortOrder": 30,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "filterPrintSpeedCutSheet": {
+      "type": "array",
+      "displayName": "FilterPrintSpeedCutSheet",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "filtersonly",
+      "sortOrder": 30,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "items": {
+        "type": "content",
+        "allowedTypes": [
+          "_component"
+        ],
+        "restrictedTypes": []
+      }
+    },
+    "modelDisplayName": {
+      "type": "string",
+      "displayName": "Model Display Name",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "commerce",
+      "sortOrder": 30,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "relatedProductsText": {
+      "type": "string",
+      "displayName": "Related products text",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "displaytext",
+      "sortOrder": 30,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "relatedProducts": {
+      "type": "array",
+      "displayName": "Related Products",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "productrelationships",
+      "sortOrder": 30,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "items": {
+        "type": "contentReference",
+        "allowedTypes": [
+          "SitecoreProduct"
+        ],
+        "restrictedTypes": []
+      }
+    },
+    "keyProductFeatures03": {
+      "type": "string",
+      "displayName": "Key feature 03",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "catalogue",
+      "sortOrder": 40,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "configStandardMemoryOptional": {
+      "type": "richText",
+      "displayName": "Memory - optional",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "configuration",
+      "sortOrder": 40,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "physicalInstallation": {
+      "type": "richText",
+      "displayName": "Installation",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "physicaldimensions",
+      "sortOrder": 40,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "opticalLightSource": {
+      "type": "string",
+      "displayName": "Light source",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 40,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "maxVolumeStatement": {
+      "type": "string",
+      "displayName": "Max volume statement",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "reliability",
+      "sortOrder": 40,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "touchPenRequest": {
+      "type": "string",
+      "displayName": "Touch pen request",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "touchsystem",
+      "sortOrder": 40,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "supportedMedia": {
+      "type": "richText",
+      "displayName": "Supported media",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "mediahandling",
+      "sortOrder": 40,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "connectNetworkProtocolStandard": {
+      "type": "richText",
+      "displayName": "Network protocols - standard",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "connectivity",
+      "sortOrder": 40,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copySetPosition": {
+      "type": "string",
+      "displayName": "Set position",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 40,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "printResolution": {
+      "type": "richText",
+      "displayName": "Print resolution",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 40,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "scanMinimumSize": {
+      "type": "richText",
+      "displayName": "Minimum original size",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 40,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "faxSAFMemoryCapacity": {
+      "type": "richText",
+      "displayName": "Fax SAF memory capacity",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 40,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "securityDOSSStandard": {
+      "type": "string",
+      "displayName": "Data Overwrite Security System (DOSS) - Standard",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "securityfeatures",
+      "sortOrder": 40,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "supportedOpEnvMac": {
+      "type": "richText",
+      "displayName": "Macintosh",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "supportedoperatingenvironment",
+      "sortOrder": 40,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "cloudServices": {
+      "type": "richText",
+      "displayName": "Cloud services",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "softwareandsolutions",
+      "sortOrder": 40,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "enviroSoundPressureLevel": {
+      "type": "richText",
+      "displayName": "Sound pressure level",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "environmentalfeatures",
+      "sortOrder": 40,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "auditory": {
+      "type": "richText",
+      "displayName": "Auditory",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "accessibilityfeatures",
+      "sortOrder": 40,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "filterFunction": {
+      "type": "array",
+      "displayName": "FilterFunction",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "filtersonly",
+      "sortOrder": 40,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "items": {
+        "type": "content",
+        "allowedTypes": [
+          "_component"
+        ],
+        "restrictedTypes": []
+      }
+    },
+    "modelDescription": {
+      "type": "string",
+      "displayName": "Model Description",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "commerce",
+      "sortOrder": 40,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "relatedItemsText": {
+      "type": "string",
+      "displayName": "Related items text",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "displaytext",
+      "sortOrder": 40,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "keyProductFeatures04": {
+      "type": "string",
+      "displayName": "Key feature 04",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "catalogue",
+      "sortOrder": 50,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "configStandardOpPanel": {
+      "type": "richText",
+      "displayName": "Operation panel",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "configuration",
+      "sortOrder": 50,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "physicalSpace": {
+      "type": "richText",
+      "displayName": "Minimum space requirements",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "physicaldimensions",
+      "sortOrder": 50,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "opticalLightSourceLife": {
+      "type": "string",
+      "displayName": "Light source life",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 50,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "machineLife": {
+      "type": "string",
+      "displayName": "Machine life",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "reliability",
+      "sortOrder": 50,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "touchSensorAccuracy": {
+      "type": "string",
+      "displayName": "Touch sensor accuracy",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "touchsystem",
+      "sortOrder": 50,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "paperThickness": {
+      "type": "richText",
+      "displayName": "Paper thickness",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "mediahandling",
+      "sortOrder": 50,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "connectNetworkProtocolOptional": {
+      "type": "richText",
+      "displayName": "Network protocols - optional",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "connectivity",
+      "sortOrder": 50,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyImageModeSelect": {
+      "type": "string",
+      "displayName": "Image mode selection",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 50,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "printingSurface": {
+      "type": "string",
+      "displayName": "Printing surface",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 50,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "scanCustomSize": {
+      "type": "richText",
+      "displayName": "Custom size",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 50,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "faxMemoryBackup": {
+      "type": "richText",
+      "displayName": "Fax memory backup",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 50,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "securityDOSSOptional": {
+      "type": "string",
+      "displayName": "Data Overwrite Security System (DOSS) - Optional",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "securityfeatures",
+      "sortOrder": 50,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "supportedOpEnvUnix": {
+      "type": "richText",
+      "displayName": "Unix",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "supportedoperatingenvironment",
+      "sortOrder": 50,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "enviroEmissionLevels": {
+      "type": "richText",
+      "displayName": "Emission levels",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "environmentalfeatures",
+      "sortOrder": 50,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "filterProjectionSize": {
+      "type": "array",
+      "displayName": "FilterProjectionSize",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "filtersonly",
+      "sortOrder": 50,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "items": {
+        "type": "content",
+        "allowedTypes": [
+          "_component"
+        ],
+        "restrictedTypes": []
+      }
+    },
+    "mainImage": {
+      "type": "contentReference",
+      "displayName": "Main Image",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "commerce",
+      "sortOrder": 50,
+      "allowedTypes": [
+        "_image"
+      ],
+      "restrictedTypes": []
+    },
+    "isNewProduct": {
+      "type": "boolean",
+      "displayName": "Is new product",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "displaytext",
+      "sortOrder": 50,
+      "indexingType": "queryable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "replacesModels": {
+      "type": "richText",
+      "displayName": "Replaces products",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "configuration",
+      "sortOrder": 60,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "physicalDimensionsMainframe": {
+      "type": "string",
+      "displayName": "Physical dimensions (W x D x H)—mainframe",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "physicaldimensions",
+      "sortOrder": 60,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "opticalLamp": {
+      "type": "string",
+      "displayName": "Lamp type",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 60,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "relDutyCycle": {
+      "type": "string",
+      "displayName": "Duty cycle",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "reliability",
+      "sortOrder": 60,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "touchOutput": {
+      "type": "string",
+      "displayName": "Touch output",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "touchsystem",
+      "sortOrder": 60,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "maximumPaperSize": {
+      "type": "string",
+      "displayName": "Maximum paper size",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "mediahandling",
+      "sortOrder": 60,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "connectMIBSupport": {
+      "type": "richText",
+      "displayName": "MIB support",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "connectivity",
+      "sortOrder": 60,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyCustomScaling": {
+      "type": "string",
+      "displayName": "Custom scaling",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 60,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "printMargin": {
+      "type": "richText",
+      "displayName": "Print margin",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 60,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "scanNonScanningArea": {
+      "type": "richText",
+      "displayName": "Non-scanning area",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 60,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "faxFlashROMBackup": {
+      "type": "richText",
+      "displayName": "Fax Flash ROM backup",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 60,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "securityEncryption": {
+      "type": "richText",
+      "displayName": "Encryption",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "securityfeatures",
+      "sortOrder": 60,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "supportedOpEnvSAP": {
+      "type": "richText",
+      "displayName": "SAP",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "supportedoperatingenvironment",
+      "sortOrder": 60,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "enviroTVOC": {
+      "type": "richText",
+      "displayName": "Total Volatile Organic Compounds (TVOC)",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "environmentalfeatures",
+      "sortOrder": 60,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "thumbnailImage": {
+      "type": "contentReference",
+      "displayName": "Thumbnail Image",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "commerce",
+      "sortOrder": 60,
+      "allowedTypes": [
+        "_image"
+      ],
+      "restrictedTypes": []
+    },
+    "configStandardWhatsIncluded": {
+      "type": "richText",
+      "displayName": "What's Included",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "configuration",
+      "sortOrder": 70,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "opticalLampWattage": {
+      "type": "richText",
+      "displayName": "Lamp wattage",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 70,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "relPMCycle": {
+      "type": "string",
+      "displayName": "PM cycle",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "reliability",
+      "sortOrder": 70,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "touchDetectionSystemElectronicPen": {
+      "type": "string",
+      "displayName": "Detection system electronic pen",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "touchsystem",
+      "sortOrder": 70,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "maximumPaperWidth": {
+      "type": "string",
+      "displayName": "Maximum paper width",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "mediahandling",
+      "sortOrder": 70,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyImagePosition": {
+      "type": "richText",
+      "displayName": "Image position",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 70,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "printDistanceAccuracy": {
+      "type": "richText",
+      "displayName": "Distance accuracy",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 70,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "scanImageEdit": {
+      "type": "richText",
+      "displayName": "Image edit",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 70,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "faxDeleteTransmission": {
+      "type": "richText",
+      "displayName": "Delete transmission memory file",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 70,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "securityAuthentication": {
+      "type": "richText",
+      "displayName": "Authentication",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "securityfeatures",
+      "sortOrder": 70,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "supportedOpEnvIBM": {
+      "type": "string",
+      "displayName": "IBM",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "supportedoperatingenvironment",
+      "sortOrder": 70,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "enviroReductionMaterials": {
+      "type": "richText",
+      "displayName": "Reduction of environmentally sensitive materials",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "environmentalfeatures",
+      "sortOrder": 70,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "projectorType": {
+      "type": "string",
+      "displayName": "Projector type",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "configuration",
+      "sortOrder": 80,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "opticalLampLife": {
+      "type": "richText",
+      "displayName": "Lamp life",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 80,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "relMCBC": {
+      "type": "string",
+      "displayName": "Mean Copies Between Calls (MCBC)",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "reliability",
+      "sortOrder": 80,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "touchPanelCoverGlass": {
+      "type": "string",
+      "displayName": "Touch panel cover glass",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "touchsystem",
+      "sortOrder": 80,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "paperWeight": {
+      "type": "string",
+      "displayName": "Media weight (g/m2)",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "mediahandling",
+      "sortOrder": 80,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyReproductionRatio": {
+      "type": "string",
+      "displayName": "Reproduction ratio",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 80,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "printScanRegistration": {
+      "type": "string",
+      "displayName": "Scan registration",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 80,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "scanGreyscale": {
+      "type": "string",
+      "displayName": "Greyscale",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 80,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "faxSmoothing": {
+      "type": "string",
+      "displayName": "Smoothing",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 80,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "securityOtherFeatures": {
+      "type": "richText",
+      "displayName": "Other security features",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "securityfeatures",
+      "sortOrder": 80,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "supportedOpEnvOther": {
+      "type": "richText",
+      "displayName": "Other supported environments",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "supportedoperatingenvironment",
+      "sortOrder": 80,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "enviroEnvironmentalStandards": {
+      "type": "richText",
+      "displayName": "Environmental standards",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "environmentalfeatures",
+      "sortOrder": 80,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "configConfiguration": {
+      "type": "richText",
+      "displayName": "Device configuration",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "configuration",
+      "sortOrder": 90,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "opticalLensType": {
+      "type": "richText",
+      "displayName": "Lens type",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 90,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "meanCopiesBetweenFailuresBCBF": {
+      "type": "string",
+      "displayName": "Mean Copies Between Failures (MCBF)",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "reliability",
+      "sortOrder": 90,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "mediaLimitlessPaperSupply": {
+      "type": "string",
+      "displayName": "Limitless paper supply",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "mediahandling",
+      "sortOrder": 90,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyPaperCutMethod": {
+      "type": "string",
+      "displayName": "Paper cut method",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 90,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "printStatusLightIndicators": {
+      "type": "richText",
+      "displayName": "Attention light indicators",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 90,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "scanDepth": {
+      "type": "richText",
+      "displayName": "Scan depth",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 90,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "faxDialFeatures": {
+      "type": "string",
+      "displayName": "Dial features",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 90,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "applicationformobiledevices": {
+      "type": "richText",
+      "displayName": "Applications for mobile devices",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "supportedoperatingenvironment",
+      "sortOrder": 90,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "enviroEnergyStandards": {
+      "type": "richText",
+      "displayName": "Energy saving standards",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "environmentalfeatures",
+      "sortOrder": 90,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "configFunction": {
+      "type": "richText",
+      "displayName": "Functions",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "configuration",
+      "sortOrder": 100,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "opticalLensFocalLength": {
+      "type": "string",
+      "displayName": "Lens focal length",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 100,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "maintenance": {
+      "type": "richText",
+      "displayName": "Maintenance",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "reliability",
+      "sortOrder": 100,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "mediaPaperPath": {
+      "type": "richText",
+      "displayName": "Paper path",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "mediahandling",
+      "sortOrder": 100,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyGreyscale": {
+      "type": "richText",
+      "displayName": "Greyscale",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 100,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "printPerpendicularity": {
+      "type": "string",
+      "displayName": "Perpendicularity",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 100,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "scanFileTypes": {
+      "type": "richText",
+      "displayName": "File types",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 100,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "faxCircuit": {
+      "type": "string",
+      "displayName": "Fax circuit",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 100,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "supportedSupportedLanguages": {
+      "type": "richText",
+      "displayName": "Supported languages",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "supportedoperatingenvironment",
+      "sortOrder": 100,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "enviroGreenLabels": {
+      "type": "string",
+      "displayName": "Green labels",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "environmentalfeatures",
+      "sortOrder": 100,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "colourCapable": {
+      "type": "string",
+      "displayName": "Colour",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "configuration",
+      "sortOrder": 110,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "opticalLensAperture": {
+      "type": "string",
+      "displayName": "Lens aperture",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 110,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "colourRatio": {
+      "type": "string",
+      "displayName": "Colour ratio",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "reliability",
+      "sortOrder": 110,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "mediaMasterFeedCapacity": {
+      "type": "richText",
+      "displayName": "Master feed capacity",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "mediahandling",
+      "sortOrder": 110,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyFirstCopyTime": {
+      "type": "richText",
+      "displayName": "First copy time",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 110,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "printMediaSkew": {
+      "type": "string",
+      "displayName": "Media skew",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 110,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "scanToPC": {
+      "type": "string",
+      "displayName": "Scan to PC",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 110,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "faxQuickDials": {
+      "type": "richText",
+      "displayName": "Quick dials",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 110,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "enviroPowerConsumption": {
+      "type": "richText",
+      "displayName": "Power consumption",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "environmentalfeatures",
+      "sortOrder": 110,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "printerController": {
+      "type": "string",
+      "displayName": "Printer controller - standard",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "configuration",
+      "sortOrder": 120,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "opticalZoomType": {
+      "type": "string",
+      "displayName": "Zoom type",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 120,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "mediaMasterEjectBoxCapacity": {
+      "type": "richText",
+      "displayName": "Master eject box capacity",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "mediahandling",
+      "sortOrder": 120,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyImageShift": {
+      "type": "string",
+      "displayName": "Image shift",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 120,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "printHeadHeightAdjustment": {
+      "type": "richText",
+      "displayName": "Head height adjustment",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 120,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "scanErrorDiffusion": {
+      "type": "string",
+      "displayName": "Error diffusion half toning",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 120,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "faxGroupDials": {
+      "type": "richText",
+      "displayName": "Group dials",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 120,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "enviroSafetyStandards": {
+      "type": "richText",
+      "displayName": "Safety standards",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "environmentalfeatures",
+      "sortOrder": 120,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "configPrinterControllerOpt": {
+      "type": "richText",
+      "displayName": "Printer controller - optional",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "configuration",
+      "sortOrder": 130,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "opticalZoomRatio": {
+      "type": "string",
+      "displayName": "Zoom ratio",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 130,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "mediaGeneralMaxInputCapacity": {
+      "type": "string",
+      "displayName": "Maximum input capacity (sheets)",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "mediahandling",
+      "sortOrder": 130,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyNumberOfPagesForPresetJobs": {
+      "type": "richText",
+      "displayName": "Number of pages for preset jobs",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 130,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "printCutting": {
+      "type": "richText",
+      "displayName": "Cutting",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 130,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "scanMethods": {
+      "type": "richText",
+      "displayName": "Scan methods",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 130,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "faxProgramNumbers": {
+      "type": "string",
+      "displayName": "Programmable numbers ",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 130,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "enviroEMCStandards": {
+      "type": "richText",
+      "displayName": "Electromagnetic Compatibility (EMC) standards",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "environmentalfeatures",
+      "sortOrder": 130,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "storage": {
+      "type": "richText",
+      "displayName": "Storage",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "configuration",
+      "sortOrder": 140,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "opticalUniformity": {
+      "type": "string",
+      "displayName": "Uniformity",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 140,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "mediaGeneralStandardOutputCapacity": {
+      "type": "richText",
+      "displayName": "Standard output capacity (sheets)",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "mediahandling",
+      "sortOrder": 140,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyEmergencyStop": {
+      "type": "string",
+      "displayName": "Emergency stop",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 140,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "printPDL": {
+      "type": "richText",
+      "displayName": "Page description languages (PDLs)",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 140,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "scanContrastControl": {
+      "type": "string",
+      "displayName": "Contrast control",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 140,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "faxUserCodes": {
+      "type": "string",
+      "displayName": "User codes",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 140,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "enviroIDPlasticComponents": {
+      "type": "richText",
+      "displayName": "Identification of plastic components ",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "environmentalfeatures",
+      "sortOrder": 140,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "opticalFocusMethod": {
+      "type": "string",
+      "displayName": "Focus method",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 150,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "mediaGeneralMaxOutputCapacity": {
+      "type": "string",
+      "displayName": "Maximum output capacity (sheets)",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "mediahandling",
+      "sortOrder": 150,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyEmptyInformation": {
+      "type": "richText",
+      "displayName": "Empty information",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 150,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "printDrivers": {
+      "type": "richText",
+      "displayName": "Printer drivers",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 150,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "scanFileNaming": {
+      "type": "string",
+      "displayName": "Scanned file naming",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 150,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "faxUserFunctionKeys": {
+      "type": "string",
+      "displayName": "User function keys",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 150,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "enviroLaserStandards": {
+      "type": "richText",
+      "displayName": "Laser standards",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "environmentalfeatures",
+      "sortOrder": 150,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "opticalMagnification": {
+      "type": "string",
+      "displayName": "Magnification",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 160,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "paperHandlingInputConfigurationStandard": {
+      "type": "richText",
+      "displayName": "Paper input configuration  - standard",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "mediahandling",
+      "sortOrder": 160,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyFullImageCopy": {
+      "type": "string",
+      "displayName": "Full image copy",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 160,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "printDriverFeatures": {
+      "type": "richText",
+      "displayName": "Printer driver features",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 160,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "scanImageDensityAdj": {
+      "type": "string",
+      "displayName": "Image density adjustment",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 160,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "faxSerialBroadcasting": {
+      "type": "string",
+      "displayName": "Serial broadcasting",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 160,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "powerConsumptionOptions": {
+      "type": "richText",
+      "displayName": "Power consumption—options",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "environmentalfeatures",
+      "sortOrder": 160,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "opticalColourReproduction": {
+      "type": "richText",
+      "displayName": "Colour reproduction",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 170,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "paperHandlingInputConfigurationOptional": {
+      "type": "richText",
+      "displayName": "Paper input configuration - optional",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "mediahandling",
+      "sortOrder": 170,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyQuantitySelection": {
+      "type": "string",
+      "displayName": "Quantity selection",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 170,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "printDriverResolution": {
+      "type": "richText",
+      "displayName": "Printer driver resolution",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 170,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "scanUniversalTransmission": {
+      "type": "string",
+      "displayName": "Universal transmission",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 170,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "faxForwardToEmail": {
+      "type": "richText",
+      "displayName": "Forward to email",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 170,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "enviroWiredLANStandards": {
+      "type": "richText",
+      "displayName": "Wired LAN standards",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "environmentalfeatures",
+      "sortOrder": 170,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "optialColourGamut": {
+      "type": "string",
+      "displayName": "Colour gamut",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 180,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "paperHandlingOutputConfigurationStandard": {
+      "type": "richText",
+      "displayName": "Paper output configuration - standard",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "mediahandling",
+      "sortOrder": 180,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyCopyReservations": {
+      "type": "string",
+      "displayName": "Copy reservations",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 180,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "supportedFileFormats": {
+      "type": "richText",
+      "displayName": "Supported file formats",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 180,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "scanSplitFromBooklet": {
+      "type": "string",
+      "displayName": "Split scan from booklet",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 180,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "faxForwardToFolder": {
+      "type": "string",
+      "displayName": "Forward to folder",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 180,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "enviroWirelessLANStandards": {
+      "type": "richText",
+      "displayName": "Wireless LAN standards",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "environmentalfeatures",
+      "sortOrder": 180,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "opticalColourTemperature": {
+      "type": "richText",
+      "displayName": "Colour temperature",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 190,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "paperHandlingOutputConfigurationOptional": {
+      "type": "richText",
+      "displayName": "Paper output configuration - optional",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "mediahandling",
+      "sortOrder": 190,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyJobPresets": {
+      "type": "string",
+      "displayName": "Job presets",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 190,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "printDrawingMode": {
+      "type": "richText",
+      "displayName": "Drawing mode (scan x feed)",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 190,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "scanToFileTypes": {
+      "type": "richText",
+      "displayName": "Scan to file types",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 190,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "faxPaperlessFax": {
+      "type": "string",
+      "displayName": "Paperless fax",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 190,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "telecommunicationStandards": {
+      "type": "richText",
+      "displayName": "Telecommunication standards",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "environmentalfeatures",
+      "sortOrder": 190,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "opticalProjectionSize": {
+      "type": "string",
+      "displayName": "Projection size",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 200,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyJobPrograms": {
+      "type": "string",
+      "displayName": "Job programs",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 200,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "printDuplexPrinting": {
+      "type": "string",
+      "displayName": "Duplex printing",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 200,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "scanToFileTypeSupport": {
+      "type": "richText",
+      "displayName": "Scan to file type support",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 200,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "faxRemoteFax": {
+      "type": "richText",
+      "displayName": "Remote fax",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 200,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "enviroSafetyKit": {
+      "type": "richText",
+      "displayName": "Safety kit",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "environmentalfeatures",
+      "sortOrder": 200,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "opticalProjectionDistance": {
+      "type": "richText",
+      "displayName": "Projection distance",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 210,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyZoomRange": {
+      "type": "string",
+      "displayName": "Zoom range",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 210,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "printMobilePrinting": {
+      "type": "string",
+      "displayName": "Mobile printing",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 210,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "scanToEmail": {
+      "type": "richText",
+      "displayName": "Scan to email",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 210,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "faxCommunicationLineFeatures": {
+      "type": "richText",
+      "displayName": "Communication and line features",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 210,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "enviroOperatingEnvironment": {
+      "type": "richText",
+      "displayName": "Operating environment ",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "environmentalfeatures",
+      "sortOrder": 210,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "opticalProjectionRatio": {
+      "type": "string",
+      "displayName": "Projection ratio",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 220,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyEnlargementRatios": {
+      "type": "string",
+      "displayName": "Enlargement ratios",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 220,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "printHostPrinting": {
+      "type": "richText",
+      "displayName": "Host printing",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 220,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "scanToEmailOther": {
+      "type": "richText",
+      "displayName": "Scan to email—other features",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 220,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "transmissionFeatures": {
+      "type": "richText",
+      "displayName": "Transmission features",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 220,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "enviroPowerOnDuration": {
+      "type": "richText",
+      "displayName": "Power on duration",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "environmentalfeatures",
+      "sortOrder": 220,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "opticalHorizontalScanRate": {
+      "type": "string",
+      "displayName": "Horizontal scan rate",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 230,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyReductionRatios": {
+      "type": "string",
+      "displayName": "Reduction ratios",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 230,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "printEnvelopePrinting": {
+      "type": "string",
+      "displayName": "Envelope printing",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 230,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "scanToFolder": {
+      "type": "richText",
+      "displayName": "Scan to folder",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 230,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "receptionFeatures": {
+      "type": "richText",
+      "displayName": "Reception features",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 230,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "enviroTEC": {
+      "type": "string",
+      "displayName": "Typical Electricity Consumption (TEC)",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "environmentalfeatures",
+      "sortOrder": 230,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "opticalVerticalScanRate": {
+      "type": "string",
+      "displayName": "Vertical scan rate",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 240,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyImageDensityAdjustment": {
+      "type": "string",
+      "displayName": "Image density adjustment",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 240,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "printPoster": {
+      "type": "string",
+      "displayName": "Poster print",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 240,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "scanToFolderOther": {
+      "type": "richText",
+      "displayName": "Scan to folder—other features",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 240,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "faxCompatibilty": {
+      "type": "string",
+      "displayName": "Fax compatibilty",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 240,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "enviroOtherFeatures": {
+      "type": "richText",
+      "displayName": "Other environmental features",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "environmentalfeatures",
+      "sortOrder": 240,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "tiltAngle": {
+      "type": "string",
+      "displayName": "Tilt angle",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 250,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyOriginalTypeSetting": {
+      "type": "richText",
+      "displayName": "Original type setting",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 250,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "printSpeedBlackAndWhite": {
+      "type": "richText",
+      "displayName": "Print speed black and white",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 250,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "scanTWAIN": {
+      "type": "richText",
+      "displayName": "TWAIN scanning",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 250,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "faxUniversalTransmission": {
+      "type": "string",
+      "displayName": "Universal transmission",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 250,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "enviroStartTime": {
+      "type": "string",
+      "displayName": "Startup time",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "environmentalfeatures",
+      "sortOrder": 250,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "opticalLensShift": {
+      "type": "richText",
+      "displayName": "Lens shift",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 260,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyColourMode": {
+      "type": "richText",
+      "displayName": "Colour mode",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 260,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "printFonts": {
+      "type": "richText",
+      "displayName": "Fonts",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 260,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "tWAINScanOther": {
+      "type": "richText",
+      "displayName": "TWAIN scanning—other features",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 260,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "faxModes": {
+      "type": "richText",
+      "displayName": "Fax modes",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 260,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "enviroAutoOff": {
+      "type": "string",
+      "displayName": "Auto power off",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "environmentalfeatures",
+      "sortOrder": 260,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "opticalKeystoneCorrection": {
+      "type": "richText",
+      "displayName": "Keystone correction",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 270,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyModes": {
+      "type": "richText",
+      "displayName": "Copy modes",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 270,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "holdPrintLockedPrint": {
+      "type": "richText",
+      "displayName": "Hold print/Locked print",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 270,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "scanWIA": {
+      "type": "richText",
+      "displayName": "WIA scanning",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 270,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "faxDocumentSize": {
+      "type": "richText",
+      "displayName": "Document size",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 270,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "enviroWarmupTime": {
+      "type": "richText",
+      "displayName": "Warm-up time",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "environmentalfeatures",
+      "sortOrder": 270,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "opticalFourCornerAdjustment": {
+      "type": "string",
+      "displayName": "Four corner adjustment",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 280,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyPaperSelection": {
+      "type": "richText",
+      "displayName": "Paper selection",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 280,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "printPictBridge": {
+      "type": "string",
+      "displayName": "PictBridge",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 280,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "sANEScanning": {
+      "type": "richText",
+      "displayName": "SANE scanning",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 280,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "faxContrastControl": {
+      "type": "string",
+      "displayName": "Contrast control",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 280,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "enviroTimers": {
+      "type": "richText",
+      "displayName": "Timers",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "environmentalfeatures",
+      "sortOrder": 280,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "opticalExhaustVent": {
+      "type": "string",
+      "displayName": "Exhaust vent",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 290,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyAutomaticPaperSelection": {
+      "type": "richText",
+      "displayName": "Automatic paper selection (APS)",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 290,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "printFromUSBSD": {
+      "type": "string",
+      "displayName": "Print from USB",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 290,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "sANEscanningOther": {
+      "type": "richText",
+      "displayName": "SANE scanning—other features",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 290,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "faxOriginalSize": {
+      "type": "richText",
+      "displayName": "Original size",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 290,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "enviroPowerMode": {
+      "type": "richText",
+      "displayName": "Power saving mode",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "environmentalfeatures",
+      "sortOrder": 290,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "opticalProjectorModes": {
+      "type": "richText",
+      "displayName": "Projector modes",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 300,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyPaperOutputCurl": {
+      "type": "richText",
+      "displayName": "Paper output curl",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 300,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "printScheduledPrint": {
+      "type": "string",
+      "displayName": "Scheduled print",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 300,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "scanColourScanning": {
+      "type": "string",
+      "displayName": "Colour scanning",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 300,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "faxScanningPrintingSize": {
+      "type": "richText",
+      "displayName": "Scanning and printing size",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 300,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "opticalInputSignals": {
+      "type": "richText",
+      "displayName": "Input signals",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 310,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyDuplexCopy": {
+      "type": "string",
+      "displayName": "Duplex copy",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 310,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "printBarrierFreeColourManage": {
+      "type": "string",
+      "displayName": "Barrier-free colour management mode",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 310,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "scanFiery": {
+      "type": "richText",
+      "displayName": "Fiery scan",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 310,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "faxNonScanningArea": {
+      "type": "richText",
+      "displayName": "Non-scanning area",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 310,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "optical3DSupport": {
+      "type": "string",
+      "displayName": "3D support",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 320,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyMasterProcessTime": {
+      "type": "string",
+      "displayName": "Master processing time",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 320,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "printNonPrintArea": {
+      "type": "richText",
+      "displayName": "Non-printable area",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 320,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "scanToEmailFiery": {
+      "type": "richText",
+      "displayName": "Scan to email with Fiery",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 320,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "faxAutoReduction": {
+      "type": "string",
+      "displayName": "Automatic reduction",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 320,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "opticalSpeaker": {
+      "type": "string",
+      "displayName": "Speaker",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 330,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyBookCopy": {
+      "type": "string",
+      "displayName": "Book copy",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 330,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "printMaximumPrintableArea": {
+      "type": "richText",
+      "displayName": "Maximum printable area",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 330,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "scanToFolderFiery": {
+      "type": "richText",
+      "displayName": "Scan to folder with Fiery",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 330,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "faxReports": {
+      "type": "richText",
+      "displayName": "Reports",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 330,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "controlSystem": {
+      "type": "string",
+      "displayName": "Control system",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 340,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copySeriesCopy": {
+      "type": "string",
+      "displayName": "Series copy",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 340,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "printOptionalController": {
+      "type": "richText",
+      "displayName": "Fiery controller",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 340,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "scanOtherFeatures": {
+      "type": "richText",
+      "displayName": "Other scan features",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 340,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "faxInternetFax": {
+      "type": "richText",
+      "displayName": "Internet fax",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 340,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "opticalDisplay": {
+      "type": "richText",
+      "displayName": "Display settings",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 350,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyCombineCopy": {
+      "type": "richText",
+      "displayName": "Combine copy",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 350,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "printTotalFlow": {
+      "type": "richText",
+      "displayName": "TotalFlow",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 350,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "scanOptionalScannerFeatures": {
+      "type": "richText",
+      "displayName": "Optional scanner features",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 350,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "faxLanFax": {
+      "type": "richText",
+      "displayName": "LAN fax",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 350,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "opticalPixelPitch": {
+      "type": "string",
+      "displayName": "Pixel pitch",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 360,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyInterruptCopy": {
+      "type": "string",
+      "displayName": "Interrupt copy",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 360,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "printOptionalPrinterController": {
+      "type": "richText",
+      "displayName": "Optional printer controller",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 360,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "scanMode": {
+      "type": "richText",
+      "displayName": "Scan mode",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 360,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "faxCommunicationMode": {
+      "type": "string",
+      "displayName": "Fax communication mode",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 360,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "opticalResponseSpeed": {
+      "type": "string",
+      "displayName": "Response speed",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 370,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyMemoryCopy": {
+      "type": "string",
+      "displayName": "Memory copy",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 370,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "printImageQuality": {
+      "type": "richText",
+      "displayName": "Image quality",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 370,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "scanProcess": {
+      "type": "richText",
+      "displayName": "Scanning process",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 370,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "faxIPFax": {
+      "type": "richText",
+      "displayName": "IP fax",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 370,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "opticalViewingAngleHV": {
+      "type": "string",
+      "displayName": "Viewing angle (H/V)",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 380,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyIDCardCopy": {
+      "type": "string",
+      "displayName": "ID card  copy",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 380,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "printFirstPrintTime": {
+      "type": "string",
+      "displayName": "First print time",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 380,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "scanResolution": {
+      "type": "richText",
+      "displayName": "Scan resolution",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 380,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "faxOtherFeatures": {
+      "type": "richText",
+      "displayName": "Other fax features",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 380,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "displayMethod": {
+      "type": "string",
+      "displayName": "Display method",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 390,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyDirectionalSizeMagnification": {
+      "type": "richText",
+      "displayName": "Magnification",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 390,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "printOtherSupportedFeatures": {
+      "type": "richText",
+      "displayName": "Other print features",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 390,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "scanInterpolatedResolution": {
+      "type": "string",
+      "displayName": "Interpolated scan resolution",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 390,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "faxScanSpeedARDF": {
+      "type": "richText",
+      "displayName": "Fax scanning speed",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 390,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "opticalAudio": {
+      "type": "richText",
+      "displayName": "Audio",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 400,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyAutoTrayChange": {
+      "type": "string",
+      "displayName": "Auto tray change",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 400,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "printProductivity": {
+      "type": "richText",
+      "displayName": "Productivity",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 400,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "scanAutomaticDetect": {
+      "type": "richText",
+      "displayName": "Automatic size detection",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 400,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "faxScanSpeedSPDF": {
+      "type": "richText",
+      "displayName": "Fax scanning speed per page",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 400,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "opticalVideo": {
+      "type": "richText",
+      "displayName": "Video",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 410,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyPaperLibrary": {
+      "type": "string",
+      "displayName": "Paper library",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 410,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "printTargetVolume": {
+      "type": "richText",
+      "displayName": "Target volume",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 410,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "scanArea": {
+      "type": "richText",
+      "displayName": "Scan area",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 410,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "faxModemSpeed": {
+      "type": "string",
+      "displayName": "Fax modem speed",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 410,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "microphone": {
+      "type": "richText",
+      "displayName": "Microphone",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 420,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyPaperRegistration": {
+      "type": "string",
+      "displayName": "Paper registration",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 420,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "printProcess": {
+      "type": "richText",
+      "displayName": "Printing process",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 420,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "scansRGBSupport": {
+      "type": "string",
+      "displayName": "sRGB support",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "scanfeatures",
+      "sortOrder": 420,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "faxCompressionMethods": {
+      "type": "string",
+      "displayName": "Fax compression methods",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 420,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "opticalCamera": {
+      "type": "richText",
+      "displayName": "Camera",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 430,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyResolution": {
+      "type": "richText",
+      "displayName": "Copy resolution",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 430,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "printTechnology": {
+      "type": "richText",
+      "displayName": "Printing technology",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 430,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "faxResolution": {
+      "type": "richText",
+      "displayName": "Fax resolution",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "faxfeatures",
+      "sortOrder": 430,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "opticalMultipointMeetingSettings": {
+      "type": "richText",
+      "displayName": "Multipoint meeting settings",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 440,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyCopyPreventionPattern": {
+      "type": "string",
+      "displayName": "Copy prevention pattern",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 440,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "printFusing": {
+      "type": "richText",
+      "displayName": "Fusing",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 440,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "opticalOtherSupportedFeatures": {
+      "type": "richText",
+      "displayName": "Other supported features",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 450,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyBatesNumbering": {
+      "type": "string",
+      "displayName": "Bates numbering",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 450,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "printInkType": {
+      "type": "richText",
+      "displayName": "Ink type",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 450,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "panelSize": {
+      "type": "string",
+      "displayName": "Panel size",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 460,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyUserCodes": {
+      "type": "string",
+      "displayName": "User codes",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 460,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "printCuringMethod": {
+      "type": "string",
+      "displayName": "Curing method",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 460,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "panelType": {
+      "type": "string",
+      "displayName": "Panel type",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 470,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyCentring": {
+      "type": "string",
+      "displayName": "Centring",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 470,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "printInkConfiguration": {
+      "type": "richText",
+      "displayName": "Ink configuration",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "printfeatures",
+      "sortOrder": 470,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "opticalBacklight": {
+      "type": "string",
+      "displayName": "Backlight",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 480,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyCornering": {
+      "type": "string",
+      "displayName": "Cornering",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 480,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "opticalEffectiveDisplayArea": {
+      "type": "string",
+      "displayName": "Effective display area (W X H)",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 490,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyCoverSheet": {
+      "type": "string",
+      "displayName": "Cover sheet",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 490,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "aspectRatio": {
+      "type": "richText",
+      "displayName": "Contrast",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 500,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copySlipSheet": {
+      "type": "string",
+      "displayName": "Slip sheet",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 500,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "opticalAspectRatio": {
+      "type": "string",
+      "displayName": "Aspect ratio",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 510,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyChaptering": {
+      "type": "string",
+      "displayName": "Chaptering",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 510,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "brightness": {
+      "type": "string",
+      "displayName": "Brightness",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "opticalandaudiosystems",
+      "sortOrder": 520,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyPaperDesignation": {
+      "type": "string",
+      "displayName": "Paper designation",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 520,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyStapling": {
+      "type": "string",
+      "displayName": "Stapling",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 530,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyPunch": {
+      "type": "string",
+      "displayName": "Punch",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 540,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyElectronicStacking": {
+      "type": "string",
+      "displayName": "Electronic stacking",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 550,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyOriginalSize": {
+      "type": "richText",
+      "displayName": "Original size",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 560,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyElectronicSorting": {
+      "type": "richText",
+      "displayName": "Electronic sorting",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 570,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyMarginEraseAdjustment": {
+      "type": "richText",
+      "displayName": "Margin/erase adjustment",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 580,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyColourAdjustment": {
+      "type": "richText",
+      "displayName": "Colour adjustment",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 590,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyImageAdjustment": {
+      "type": "richText",
+      "displayName": "Image adjustment",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 600,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyOriginalType": {
+      "type": "string",
+      "displayName": "Original type",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 610,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyImageCreation": {
+      "type": "richText",
+      "displayName": "Image creation",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 620,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyColourCreation": {
+      "type": "richText",
+      "displayName": "Colour creation",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 630,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyOriginalPaperWidth": {
+      "type": "richText",
+      "displayName": "Original paper width",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 640,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyStamps": {
+      "type": "richText",
+      "displayName": "Stamps",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 650,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyImageRotation": {
+      "type": "string",
+      "displayName": "Image rotation",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 660,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyStandardInkColours": {
+      "type": "richText",
+      "displayName": "Ink colours",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 670,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyRollPaperWidth": {
+      "type": "richText",
+      "displayName": "Roll paper width",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 680,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyAutoRotation": {
+      "type": "richText",
+      "displayName": "Auto rotation",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 690,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyLeadingEdgeMargin": {
+      "type": "string",
+      "displayName": "Leading edge margin",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 700,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyOriginalFeed": {
+      "type": "string",
+      "displayName": "Original feed",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 710,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyOriginalTrimmingAtLeadingEdge": {
+      "type": "string",
+      "displayName": "Original trimming at leading edge",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 720,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyMasterCounter": {
+      "type": "string",
+      "displayName": "Master counter",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 730,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyPaperCounter": {
+      "type": "string",
+      "displayName": "Paper counter",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 740,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyOriginalStorage": {
+      "type": "string",
+      "displayName": "Original storage",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 750,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyAutoCycle": {
+      "type": "string",
+      "displayName": "Auto cycle",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 760,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyOriginalPaperOutput": {
+      "type": "string",
+      "displayName": "Original paper output",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 770,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copySkipFeed": {
+      "type": "string",
+      "displayName": "Skip feed",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 780,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyClassMemory": {
+      "type": "richText",
+      "displayName": "Class/memory",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 790,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyMultipleExposure": {
+      "type": "richText",
+      "displayName": "Multiple exposure",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 800,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "originalStacker": {
+      "type": "richText",
+      "displayName": "Original stacker",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 810,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyPanelSettings": {
+      "type": "richText",
+      "displayName": "Panel settings",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 820,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyArea": {
+      "type": "string",
+      "displayName": "Copy area",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 830,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "copyInitialSettings": {
+      "type": "richText",
+      "displayName": "Initial settings",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 840,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copySize": {
+      "type": "richText",
+      "displayName": "Copy size",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 850,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyOtherSupportedFeatures": {
+      "type": "richText",
+      "displayName": "Other copy features",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 860,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyPaperWidth": {
+      "type": "richText",
+      "displayName": "Copy paper width",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 870,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyPaperFeed": {
+      "type": "richText",
+      "displayName": "Copy paper feed",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 880,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    },
+    "copyMaximumSize": {
+      "type": "richText",
+      "displayName": "Maximum size",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "copyfeatures",
+      "sortOrder": 890,
+      "allowedTypes": [],
+      "restrictedTypes": [],
+      "editorSettings": {
+        "preset": "expanded"
+      }
+    }
+  }
+}

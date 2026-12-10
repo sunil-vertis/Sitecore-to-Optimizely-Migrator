@@ -246,6 +246,33 @@ public sealed class OptimizelyCmsClient : IOptimizelyClient
         }
     }
 
+    public async Task<OptimizelyTypeSchema?> GetContentTypeSchemaAsync(string typeKey, CancellationToken cancellationToken = default)
+    {
+        await EnsureTokenAsync(cancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"contenttypes/{Uri.EscapeDataString(typeKey)}");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
+        using var response = await _http.SendAsync(request, cancellationToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            return new OptimizelyTypeSchema { Key = typeKey, Exists = false };
+        if (!response.IsSuccessStatusCode)
+            return null;
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+        var schema = new OptimizelyTypeSchema { Key = typeKey };
+        if (doc.RootElement.TryGetProperty("properties", out var props) && props.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var p in props.EnumerateObject())
+            {
+                var type = p.Value.TryGetProperty("type", out var t) ? t.GetString() : null;
+                var holder = type == "array" && p.Value.TryGetProperty("items", out var items) ? items : p.Value;
+                var allowed = holder.TryGetProperty("allowedTypes", out var a) && a.ValueKind == JsonValueKind.Array
+                    ? a.EnumerateArray().Select(x => x.GetString()).OfType<string>().ToList()
+                    : [];
+                schema.Properties[p.Name] = new OptimizelyPropertySchema { Type = type, AllowedTypes = allowed };
+            }
+        }
+        return schema;
+    }
+
     public async Task<string?> GetContentTypeAsync(string contentKey, CancellationToken cancellationToken = default)
     {
         await EnsureTokenAsync(cancellationToken);

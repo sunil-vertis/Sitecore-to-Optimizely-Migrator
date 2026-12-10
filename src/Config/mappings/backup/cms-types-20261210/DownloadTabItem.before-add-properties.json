@@ -1,0 +1,92 @@
+{
+  "key": "DownloadTabItem",
+  "displayName": "Download Tab Item",
+  "baseType": "_component",
+  "isContract": false,
+  "sortOrder": 0,
+  "mayContainTypes": [],
+  "mediaFileExtensions": [],
+  "compositionBehaviors": [],
+  "contracts": [],
+  "created": "2026-12-08T05:58:29.0482423+00:00",
+  "createdBy": "a17d6756de6945a99036d5a6a38efdb1",
+  "lastModified": "2026-12-10T10:40:31.3748812+00:00",
+  "lastModifiedBy": "a17d6756de6945a99036d5a6a38efdb1",
+  "properties": {
+    "title": {
+      "type": "string",
+      "displayName": "Title",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 10,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "downloadType": {
+      "type": "string",
+      "displayName": "Download Type",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 20,
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "searchBarTitle": {
+      "type": "string",
+      "displayName": "Search Bar Title",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 30,
+      "indexingType": "searchable",
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "searchBarPlaceholder": {
+      "type": "string",
+      "displayName": "Search Bar Placeholder",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 40,
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "searchResultTitle": {
+      "type": "string",
+      "displayName": "Search Result Title",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 50,
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "searchNotFoundText": {
+      "type": "richText",
+      "displayName": "Search Not Found Text",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 60,
+      "allowedTypes": [],
+      "restrictedTypes": []
+    },
+    "sourceFolder": {
+      "type": "contentReference",
+      "displayName": "Source Folder",
+      "description": "Drag a Related Product Items folder here. The search only returns items inside this folder (including sub-folders).",
+      "isLocalized": false,
+      "isRequired": false,
+      "group": "Content",
+      "sortOrder": 65,
+      "allowedTypes": [
+        "_folder"
+      ],
+      "restrictedTypes": []
+    }
+  }
+}
