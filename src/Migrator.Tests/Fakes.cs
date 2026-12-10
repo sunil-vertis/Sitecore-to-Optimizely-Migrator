@@ -220,8 +220,13 @@ public sealed class RecordingCms : IOptimizelyClient
         return Task.FromResult(new OptimizelyContentResult { Key = $"cms{Created.Count}", ContentType = request.ContentType });
     }
 
-    public Task<OptimizelyContentResult> UpdateContentAsync(string contentKey, string locale, string displayName, Dictionary<string, object?> properties, CancellationToken cancellationToken = default) =>
-        Task.FromResult(new OptimizelyContentResult { Key = contentKey });
+    public List<(string Key, Dictionary<string, object?> Properties)> Updated { get; } = [];
+
+    public Task<OptimizelyContentResult> UpdateContentAsync(string contentKey, string locale, string displayName, Dictionary<string, object?> properties, CancellationToken cancellationToken = default)
+    {
+        Updated.Add((contentKey, new Dictionary<string, object?>(properties)));
+        return Task.FromResult(new OptimizelyContentResult { Key = contentKey });
+    }
 
     public Task<OptimizelyMediaUploadResult> UploadMediaAsync(string fileName, string contentType, byte[] data, string containerKey, CancellationToken cancellationToken = default) =>
         throw new InvalidOperationException("media must go to the DAM");

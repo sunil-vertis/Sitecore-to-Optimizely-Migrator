@@ -49,6 +49,7 @@ public sealed class MigrationEngine
         CancellationToken cancellationToken = default)
     {
         _containerChildren.Clear();
+        _damChecked.Clear();
         var result = new MigrationRunResult
         {
             DryRun = options.DryRun,
@@ -211,7 +212,10 @@ public sealed class MigrationEngine
             {
                 itemResult = await MigrateContentAsync(item, byId, options, index, idMap, pass: 1, cancellationToken);
                 var isRoot = string.Equals(item.Path.TrimEnd('/'), sourceRootPath, StringComparison.OrdinalIgnoreCase);
-                if (!isRoot
+                // An unmapped data folder (Page Data, …) only groups a page's components: its children
+                // still go under the page, as before.
+                var isUnmappedDataFolder = index.Find(item) is null && IsDataFolder(item);
+                if (!isRoot && !isUnmappedDataFolder
                     && itemResult.Status is MigrationItemStatus.Failed or MigrationItemStatus.Skipped
                     && string.IsNullOrEmpty(idMap.GetOptimizelyKey(item.Id)))
                 {
@@ -328,7 +332,35 @@ public sealed class MigrationEngine
         return result;
     }
 
+    /// <summary>Moves an existing CMS item under <paramref name="containerKey"/> when it is somewhere else.</summary>
+    private async Task MoveUnderParentIfNeededAsync(
+        SitecoreItemDto item, string existingKey, string containerKey, List<string> notes, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(containerKey) || string.Equals(existingKey, containerKey, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        var currentContainer = await _optimizely.GetContainerAsync(existingKey, cancellationToken);
+        if (string.IsNullOrEmpty(currentContainer) || string.Equals(currentContainer, containerKey, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        try
+        {
+            await _optimizely.MoveAsync(existingKey, containerKey, cancellationToken);
+            notes.Add($"Moved from {currentContainer} to {containerKey}.");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _log.Warning(ex, "Could not move {Path} to {Container}", item.Path, containerKey);
+            notes.Add($"Could not move it under {containerKey}: {ex.Message}");
+        }
+    }
+
     /// <summary>Folders have no versions to publish, and DAM assets are not CMS content.</summary>
+    /// <summary>A folder that only holds a page's components, such as "Page Data", "Data" or "... Folder".</summary>
+    private static bool IsDataFolder(SitecoreItemDto item) =>
+        Regex.IsMatch(item.TemplateName ?? "", @"(^|\s)(Data|Folder)$", RegexOptions.IgnoreCase)
+        || string.Equals(item.Name, "Data", StringComparison.OrdinalIgnoreCase);
+
     private static bool IsNotPublishable(string? contentType) =>
         string.IsNullOrEmpty(contentType)
         || string.Equals(contentType, "SysContentFolder", StringComparison.OrdinalIgnoreCase)
@@ -1063,8 +1095,19 @@ public sealed class MigrationEngine
                     });
             }
 
+            var containerKey = string.IsNullOrWhiteSpace(typeMap.TargetContainerKey)
+                ? ResolveContainerKey(item, byId, idMap, index, options.Paths.OptimizelyTargetContainerKey)
+                : typeMap.TargetContainerKey.Trim();
+            var notes = new List<string>();
+
+            // Moved in Sitecore (or migrated under another parent earlier): put it under the right parent,
+            // also when the item itself is not updated (folders, or overwrite off).
+            if (!string.IsNullOrEmpty(existingKey))
+                await MoveUnderParentIfNeededAsync(item, existingKey, containerKey, notes, cancellationToken);
+
             if (!string.IsNullOrEmpty(existingKey) && (isFolder || !options.OverwriteExisting))
             {
+                var moveNote = notes.Count == 0 ? "" : " " + string.Join(" ", notes);
                 return new MigrationItemResult
                 {
                     SitecoreId = item.Id,
@@ -1074,41 +1117,16 @@ public sealed class MigrationEngine
                     OptimizelyKey = existingKey,
                     Status = MigrationItemStatus.Skipped,
                     Message = isFolder
-                        ? $"Folder already mapped: {item.Path} → {existingKey}"
-                        : $"Skipped existing item: {item.Path} → {existingKey}"
+                        ? $"Folder already mapped: {item.Path} → {existingKey}{moveNote}"
+                        : $"Skipped existing item: {item.Path} → {existingKey}{moveNote}"
                 };
             }
 
-            var containerKey = string.IsNullOrWhiteSpace(typeMap.TargetContainerKey)
-                ? ResolveContainerKey(item, byId, idMap, index, options.Paths.OptimizelyTargetContainerKey)
-                : typeMap.TargetContainerKey.Trim();
-            var notes = new List<string>();
             var properties = await BuildPropertiesAsync(item, typeMap, index, idMap, options, cancellationToken, notes);
             var noteText = notes.Count == 0 ? "" : " " + string.Join(" ", notes);
 
             if (!string.IsNullOrEmpty(existingKey))
             {
-                // Moved in Sitecore (or migrated under another parent earlier): put it under the right parent.
-                if (!string.Equals(existingKey, containerKey, StringComparison.OrdinalIgnoreCase))
-                {
-                    var currentContainer = await _optimizely.GetContainerAsync(existingKey, cancellationToken);
-                    if (!string.IsNullOrEmpty(currentContainer)
-                        && !string.Equals(currentContainer, containerKey, StringComparison.OrdinalIgnoreCase))
-                    {
-                        try
-                        {
-                            await _optimizely.MoveAsync(existingKey, containerKey, cancellationToken);
-                            notes.Add($"Moved from {currentContainer} to {containerKey}.");
-                        }
-                        catch (Exception moveEx) when (moveEx is not OperationCanceledException)
-                        {
-                            _log.Warning(moveEx, "Could not move {Path} to {Container}", item.Path, containerKey);
-                            notes.Add($"Could not move it under {containerKey}: {moveEx.Message}");
-                        }
-                        noteText = " " + string.Join(" ", notes);
-                    }
-                }
-
                 try
                 {
                     var key = existingKey;
@@ -1277,7 +1295,14 @@ public sealed class MigrationEngine
                 ResolveOrUploadMediaAsync = async mediaId =>
                 {
                     var existing = idMap.GetOptimizelyKey(mediaId);
-                    if (!string.IsNullOrEmpty(existing) && (!options.UseDam || idMap.GetDamAsset(mediaId) is not null))
+                    if (!string.IsNullOrEmpty(existing) && !options.UseDam)
+                        return existing;
+
+                    // A DAM asset in the ID map may have been deleted in the DAM since: check it (once per run)
+                    // and upload it again when it is gone, instead of sending a reference the CMS rejects.
+                    if (options.UseDam && _damChecked.TryGetValue(mediaId, out var checkedRef))
+                        return checkedRef;
+                    if (options.UseDam && options.DryRun && idMap.GetDamAsset(mediaId) is not null && !string.IsNullOrEmpty(existing))
                         return existing;
 
                     if (options.DryRun)
@@ -1291,7 +1316,9 @@ public sealed class MigrationEngine
                             var mediaItem = await _sitecore.GetItemByIdAsync(mediaId, cancellationToken);
                             var mediaPath = mediaItem?.Path ?? $"(media:{mediaId})";
                             var outcome = await EnsureDamAssetAsync(mediaId, mediaPath, mediaItem?.DisplayName, options, idMap, cancellationToken);
-                            return outcome is null ? null : DamReference.For(outcome.Entry.AssetType, outcome.Entry.AssetId);
+                            var reference = outcome is null ? null : DamReference.For(outcome.Entry.AssetType, outcome.Entry.AssetId);
+                            _damChecked[mediaId] = reference;
+                            return reference;
                         }
                         catch (Exception ex)
                         {
@@ -1777,6 +1804,9 @@ public sealed class MigrationEngine
 
         return rootContainerKey;
     }
+
+    /// <summary>DAM references checked against the DAM in this run (media id → reference, null when none).</summary>
+    private readonly Dictionary<Guid, string?> _damChecked = new();
 
     private readonly Dictionary<string, IReadOnlyList<OptimizelyChildItem>> _containerChildren = new(StringComparer.OrdinalIgnoreCase);
 

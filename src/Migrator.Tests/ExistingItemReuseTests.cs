@@ -138,6 +138,21 @@ public sealed class ExistingItemReuseTests : IDisposable
         Assert.Empty(_cms.Created);
     }
 
+    [Fact]
+    public async Task Folder_already_mapped_under_another_parent_is_moved_too()
+    {
+        using (var idMap = new IdMapStore(_dbPath))
+            idMap.Upsert(new IdMapEntry { SitecoreItemId = _services.Id, OptimizelyKey = "services", ContentType = "SysContentFolder", SourcePath = "/s", TargetPath = "", UpdatedAt = DateTimeOffset.UtcNow });
+        _cms.Containers["services"] = "oldAboutPage";
+
+        var r = await RunAsync(overwrite: false);
+
+        Assert.Contains(("services", "aboutPage"), _cms.Moves);
+        var folder = Assert.Single(r.Items, i => i.SitecorePath.EndsWith("/Services"));
+        Assert.Equal(MigrationItemStatus.Skipped, folder.Status);
+        Assert.Contains("Moved from oldAboutPage to aboutPage", folder.Message);
+    }
+
     private sealed class CmsWithChildren : IOptimizelyClient
     {
         public Dictionary<string, List<OptimizelyChildItem>> Children { get; } = new();

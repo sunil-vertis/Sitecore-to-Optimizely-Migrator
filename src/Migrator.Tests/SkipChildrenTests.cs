@@ -73,6 +73,19 @@ public sealed class SkipChildrenTests : IDisposable
     }
 
     [Fact]
+    public async Task Children_of_an_unmapped_Page_Data_folder_still_migrate_under_the_page()
+    {
+        _sitecore.AddItem(Root, "Custom Gallery", GalleryTemplate, new());
+        _sitecore.AddItem(Root + "/Data", "Page Data", Guid.NewGuid(), new());
+        _sitecore.AddItem(Root + "/Data/IT Services", "Gallery Image", ImageTemplate, new() { ["Title"] = "IT services" });
+
+        var r = await RunAsync(Root);
+
+        Assert.Equal(MigrationItemStatus.Created, Assert.Single(r.Items, i => i.SitecorePath == Root + "/Data/IT Services" && i.Message!.StartsWith("Created")).Status);
+        Assert.Contains(_cms.Created, c => c.DisplayName == "IT Services");
+    }
+
+    [Fact]
     public async Task Unmapped_item_at_the_Sitecore_path_still_lets_its_children_migrate()
     {
         _sitecore.AddItem(Root, "Unknown Template", Guid.NewGuid(), new());

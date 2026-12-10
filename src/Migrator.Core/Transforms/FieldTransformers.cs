@@ -240,12 +240,7 @@ public sealed class LinkTransformer : IFieldTransformer
             if (linkedId is not null &&
                 string.Equals(linkType, "media", StringComparison.OrdinalIgnoreCase))
             {
-                contentKey = context.ResolveOptimizelyKey(linkedId.Value);
-                if (string.IsNullOrEmpty(contentKey) &&
-                    string.Equals(linkType, "media", StringComparison.OrdinalIgnoreCase))
-                {
-                    contentKey = await context.ResolveOrUploadMediaAsync(linkedId.Value);
-                }
+                contentKey = await MediaTransformer.ResolveMediaKeyAsync(linkedId.Value, context);
 
                 // A DAM asset is not a CMS content key. The link's url takes the DAM reference
                 // (graph://cmp/…), which the CMS editor shows as Media rather than an external link.
@@ -282,9 +277,7 @@ public sealed class LinkTransformer : IFieldTransformer
         string? contentKey = null;
         if (Guid.TryParse(mediaIdAttr?.Trim('{', '}'), out var mediaId))
         {
-            contentKey = context.ResolveOptimizelyKey(mediaId);
-            if (string.IsNullOrEmpty(contentKey))
-                contentKey = await context.ResolveOrUploadMediaAsync(mediaId);
+            contentKey = await MediaTransformer.ResolveMediaKeyAsync(mediaId, context);
 
             // A DAM asset is not a CMS content key: the url takes the DAM reference, shown as Media.
             if (ContentReferenceFormat.IsDamReference(contentKey))
@@ -583,11 +576,10 @@ public sealed class MediaTransformer(string kind = "media") : IFieldTransformer
 
     internal static async Task<string?> ResolveMediaKeyAsync(Guid id, FieldTransformContext context)
     {
-        var existing = context.ResolveOptimizelyKey(id);
-        if (!string.IsNullOrEmpty(existing))
-            return existing;
-
-        return await context.ResolveOrUploadMediaAsync(id);
+        // The resolver also checks that a DAM asset from an earlier run still exists (and uploads it
+        // again when it was deleted), so ask it first and only fall back to the ID map.
+        var resolved = await context.ResolveOrUploadMediaAsync(id);
+        return !string.IsNullOrEmpty(resolved) ? resolved : context.ResolveOptimizelyKey(id);
     }
 }
 
