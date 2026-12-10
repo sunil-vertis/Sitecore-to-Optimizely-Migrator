@@ -34,6 +34,17 @@ public sealed class BooleanTransformer : IFieldTransformer
     }
 }
 
+/// <summary>
+/// lowercase: the text in lower case, for a Sitecore Droplist whose choice ("Left") is a CMS select value ("left").
+/// </summary>
+public sealed class LowercaseTransformer : IFieldTransformer
+{
+    public string Kind => "lowercase";
+
+    public Task<object?> TransformAsync(SitecoreFieldValue source, FieldTransformContext context, CancellationToken cancellationToken = default) =>
+        Task.FromResult<object?>(string.IsNullOrWhiteSpace(source.Value) ? null : source.Value.Trim().ToLowerInvariant());
+}
+
 public sealed class NumberTransformer : IFieldTransformer
 {
     public string Kind => "number";
@@ -809,6 +820,7 @@ public static class FieldTransformerRegistry
             ["richText"] = new RichTextTransformer(),
             ["boolean"] = new BooleanTransformer(),
             ["number"] = new NumberTransformer(),
+            ["lowercase"] = new LowercaseTransformer(),
             ["dateTime"] = new DateTimeTransformer(),
             ["link"] = new LinkTransformer(),
             ["contentReference"] = new ContentReferenceTransformer(),

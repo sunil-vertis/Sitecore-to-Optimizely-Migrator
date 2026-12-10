@@ -153,4 +153,32 @@ public sealed class ChildItemListTests : IDisposable
         Assert.Equal("CEO", link["text"]);
         Assert.False(link.ContainsKey("contentKey"));
     }
+
+    [Fact]
+    public async Task Split_width_hero_main_image_comes_from_its_Img_child_item()
+    {
+        var picture = _sitecore.AddMedia("/sitecore/media library/Images/Cybersecurity/hero", mimeType: "image/jpeg");
+        var list = Data + "/Split Width Hero - Our Cybersecurity Solutions";
+        _sitecore.AddItem(list, "Split Width Hero List", Guid.Parse("79997172-4B57-4141-B0B5-EE5E768728B6"), new());
+        _sitecore.AddItem(list + "/01", "Split Width Hero", Guid.Parse("2E77BE5E-CF0B-4644-B4B7-B6BF4CC0E2CE"), new()
+        {
+            ["Title"] = "Modern Workplace Security",
+            ["Display Position"] = "Left"
+        });
+        _sitecore.AddItem(list + "/01/Img", "Carousel Split Width Hero", Guid.NewGuid(), new()
+        {
+            ["Image"] = $"""<image mediaid="{picture.Id.ToString("B").ToUpperInvariant()}" />"""
+        });
+
+        await RunAsync(list);
+
+        var hero = Assert.IsType<Dictionary<string, object?>>(Assert.Single(Assert.IsAssignableFrom<System.Collections.IEnumerable>(
+            Assert.Single(_cms.Created, c => c.ContentType == "SplitWidthHeroList").Properties["heroItems"]).Cast<object>()));
+        var props = Assert.IsAssignableFrom<IDictionary<string, object?>>(hero["properties"]);
+        string Value(string name) => Assert.IsType<string>(Assert.IsAssignableFrom<IDictionary<string, object?>>(props[name])["value"]);
+        var asset = Assert.Single(_dam.AssetsWithGuid(picture.Id));
+        Assert.Contains(asset.Id, Value("imageMain"));
+        Assert.Equal("left", Value("displayPosition"));
+        Assert.DoesNotContain(_cms.Created, c => c.DisplayName == "Img");
+    }
 }

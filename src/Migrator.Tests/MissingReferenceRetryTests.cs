@@ -56,9 +56,10 @@ public sealed class MissingReferenceRetryTests : IDisposable
 
         var r = await RunAsync(cms);
 
-        var item = Assert.Single(r.Items, i => i.TemplateName == "Gallery Image");
-        Assert.Equal(MigrationItemStatus.Created, item.Status);
+        var item = Assert.Single(r.Items, i => i.TemplateName == "Gallery Image" && i.Status == MigrationItemStatus.Created);
         Assert.Contains("Left out references the CMS still did not have after 4 wait(s)", item.Message);
+        // Pass C sends the image again later in the run (here the CMS takes it by then).
+        Assert.Contains(r.Items, i => i.TemplateName == "Gallery Image" && i.Message!.StartsWith("Patched references"));
         Assert.Equal(1 + 4 + 1, cms.Attempts); // first try, 4 waits, then saved without the image
         var block = Assert.Single(cms.Created, c => c.ContentType == "GalleryImageItem");
         Assert.Equal("IT services", block.Properties["title"]);
@@ -99,7 +100,8 @@ public sealed class MissingReferenceRetryTests : IDisposable
 
         var r = await RunAsync(cms);
 
-        var item = Assert.Single(r.Items, i => i.TemplateName == "Gallery Image");
+        var item = Assert.Single(r.Items, i => i.TemplateName == "Gallery Image" && i.Status == MigrationItemStatus.Created);
+        Assert.DoesNotContain(r.Items, i => i.Message!.StartsWith("Patched") && i.Message.Contains("title"));
         Assert.Equal(MigrationItemStatus.Created, item.Status);
         Assert.Contains("the CMS content type does not have this property", item.Message);
         Assert.DoesNotContain("title", Assert.Single(cms.Created, c => c.ContentType == "GalleryImageItem").Properties.Keys);

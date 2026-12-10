@@ -50,6 +50,7 @@ public sealed class MigrationEngine
     {
         _containerChildren.Clear();
         _damChecked.Clear();
+        _undefinedByType.Clear();
         _schemas.Clear();
         _itemsById.Clear();
         _itemsByPath.Clear();
@@ -240,13 +241,11 @@ public sealed class MigrationEngine
 
         // Pass C: patch references / content areas now that ID map is populated.
         // Skipped when overwrite is off so existing items stay untouched.
-        if (!options.OverwriteExisting)
+        // With overwrite off, only items saved in this run are patched; existing items stay untouched.
         {
-            Report("Pass C — skipped (overwrite existing items is off).");
-        }
-        else
-        {
-        Report("Pass C — patching references...");
+        Report(options.OverwriteExisting
+            ? "Pass C — patching references..."
+            : "Pass C — patching references of items saved in this run (overwrite existing items is off)...");
         foreach (var item in contentItems)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -256,6 +255,8 @@ public sealed class MigrationEngine
             var existing = idMap.Get(item.Id);
             if (existing is null)
                 continue;
+            if (!options.OverwriteExisting && !_savedFingerprints.ContainsKey(existing.OptimizelyKey))
+                continue; // existing item not saved in this run: leave it as it is
 
             // Children of failed or skipped items were not migrated in this run.
             if (notMigrated.Any(p => item.Path.StartsWith(p.Path + "/", StringComparison.OrdinalIgnoreCase)))
@@ -1155,7 +1156,6 @@ public sealed class MigrationEngine
                 try
                 {
                     var key = existingKey;
-                    var fingerprint = Fingerprint(properties);
                     var updated = await SaveDroppingMissingReferencesAsync(
                         () => _optimizely.UpdateContentAsync(
                             key,
@@ -1167,7 +1167,8 @@ public sealed class MigrationEngine
                         notes,
                         item.Path,
                         cancellationToken);
-                    _savedFingerprints[updated.Key] = fingerprint;
+                    // After the save: references left out are missing here, so Pass C sends them again.
+                    _savedFingerprints[updated.Key] = Fingerprint(properties);
                     noteText = notes.Count == 0 ? "" : " " + string.Join(" ", notes);
 
                     idMap.Upsert(new IdMapEntry
@@ -1204,7 +1205,6 @@ public sealed class MigrationEngine
                 }
             }
 
-            var createdFingerprint = Fingerprint(properties);
             var created = await SaveDroppingMissingReferencesAsync(
                 () => _optimizely.CreateContentAsync(new OptimizelyCreateContentRequest
                 {
@@ -1219,7 +1219,7 @@ public sealed class MigrationEngine
                 notes,
                 item.Path,
                 cancellationToken);
-            _savedFingerprints[created.Key] = createdFingerprint;
+            _savedFingerprints[created.Key] = Fingerprint(properties);
             noteText = notes.Count == 0 ? "" : " " + string.Join(" ", notes);
 
             idMap.Upsert(new IdMapEntry
@@ -1270,6 +1270,19 @@ public sealed class MigrationEngine
                $"Unmapped fields with values: {string.Join(", ", unmapped)}";
     }
 
+    /// <summary>The field named after the last '/' of <paramref name="childPath"/>, read from the child item at the
+    /// path before it (relative to <paramref name="item"/>); null when the child or field does not exist.</summary>
+    private async Task<SitecoreFieldValue?> ChildFieldAsync(SitecoreItemDto item, string childPath, CancellationToken cancellationToken)
+    {
+        var slash = childPath.LastIndexOf('/');
+        var child = await CachedItemByPathAsync(item.Path.TrimEnd('/') + "/" + childPath[..slash].Trim('/'), cancellationToken);
+        if (child is null)
+            return null;
+        var fieldName = childPath[(slash + 1)..];
+        var full = child.Fields.Count > 0 ? child : await GetFullItemAsync(child, cancellationToken);
+        return full.Fields.FirstOrDefault(kv => string.Equals(kv.Key, fieldName, StringComparison.OrdinalIgnoreCase)).Value;
+    }
+
     private async Task<Dictionary<string, object?>> BuildPropertiesAsync(
         SitecoreItemDto item,
         TypeMapping typeMap,
@@ -1290,6 +1303,11 @@ public sealed class MigrationEngine
                 fieldValue = item.Fields.FirstOrDefault(kv =>
                     string.Equals(kv.Key, fieldMap.Sitecore, StringComparison.OrdinalIgnoreCase)).Value;
             }
+
+            // "Child/Field": a field of a child item, e.g. "Img/Image" (Split Width Hero keeps its main image
+            // in a child item named Img).
+            if (fieldValue is null && fieldMap.Sitecore.Contains('/') && !ChildItemsKind.Is(fieldMap.Kind))
+                fieldValue = await ChildFieldAsync(item, fieldMap.Sitecore, cancellationToken);
 
             if (ChildItemsKind.Is(fieldMap.Kind))
             {
@@ -1406,6 +1424,14 @@ public sealed class MigrationEngine
             if (layout.Items.Count > 0)
                 properties[typeMap.LayoutContentArea!] = layout.Items;
             notes?.Add(layout.Summary);
+        }
+
+        // Properties the CMS already rejected for this type in this run are not sent again.
+        if (_undefinedByType.TryGetValue(typeMap.OptimizelyContentType, out var undefined))
+        {
+            var dropped = undefined.Where(properties.Remove).ToList();
+            if (dropped.Count > 0)
+                notes?.Add($"Left out {string.Join(", ", dropped.Select(d => $"'{d}'"))}: the CMS content type does not have this property (update the mapping or the CMS type).");
         }
 
         return properties;
@@ -2159,6 +2185,13 @@ public sealed class MigrationEngine
                 // failing the whole item.
                 undefinedDropped++;
                 attempt--;
+                // Remember it for the run, so later items of this type and Pass C do not send it again.
+                if (UndefinedPropertyPattern.Match(ex.Message) is { Success: true } um && um.Groups[2].Success)
+                {
+                    if (!_undefinedByType.TryGetValue(um.Groups[2].Value, out var names))
+                        _undefinedByType[um.Groups[2].Value] = names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    names.Add(undefinedName);
+                }
                 _log.Warning("CMS type has no property {Property} for {Path}; saving without it", undefinedName, path);
                 notes?.Add($"Left out '{undefinedName}': the CMS content type does not have this property (update the mapping or the CMS type).");
             }
@@ -2188,7 +2221,10 @@ public sealed class MigrationEngine
     }
 
     private static readonly Regex UndefinedPropertyPattern =
-        new(@"Property '([^']+)' is not defined on content type", RegexOptions.IgnoreCase);
+        new(@"Property '([^']+)' is not defined on content type(?: '([^']+)')?", RegexOptions.IgnoreCase);
+
+    /// <summary>Properties the CMS said a content type does not have, per type, for this run.</summary>
+    private readonly Dictionary<string, HashSet<string>> _undefinedByType = new(StringComparer.OrdinalIgnoreCase);
 
     private static string? UndefinedProperty(string message) =>
         UndefinedPropertyPattern.Match(message) is { Success: true } m ? m.Groups[1].Value : null;
