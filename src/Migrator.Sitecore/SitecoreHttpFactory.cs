@@ -24,7 +24,7 @@ public static class SitecoreHttpFactory
                 HttpClientHandler.DangerousAcceptAnyServerCertificateValidator;
         }
 
-        var http = new HttpClient(handler)
+        var http = new HttpClient(new Migrator.Core.Http.TransientRetryHandler(handler))
         {
             Timeout = timeout ?? TimeSpan.FromSeconds(30),
             BaseAddress = new Uri(NormalizeBaseUrl(settings.BaseUrl))

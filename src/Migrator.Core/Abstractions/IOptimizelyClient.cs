@@ -40,6 +40,21 @@ public sealed class OptimizelyChildItem
     public string? RouteSegment { get; init; }
 }
 
+/// <summary>A CMS content type as far as the migrator needs it: does it exist, and its properties.</summary>
+public sealed class OptimizelyTypeSchema
+{
+    public required string Key { get; init; }
+    public bool Exists { get; init; } = true;
+    public Dictionary<string, OptimizelyPropertySchema> Properties { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+}
+
+public sealed class OptimizelyPropertySchema
+{
+    public string? Type { get; init; }
+    /// <summary>Content types allowed in the property (for an array: in its items). Empty = any.</summary>
+    public List<string> AllowedTypes { get; init; } = [];
+}
+
 public interface IOptimizelyClient
 {
     /// <summary>
@@ -48,6 +63,10 @@ public interface IOptimizelyClient
     /// </summary>
     Task<bool> PublishAsync(string contentKey, string locale, CancellationToken cancellationToken = default) =>
         Task.FromResult(false);
+
+    /// <summary>The content type definition, or null when it cannot be read (then nothing is checked).</summary>
+    Task<OptimizelyTypeSchema?> GetContentTypeSchemaAsync(string typeKey, CancellationToken cancellationToken = default) =>
+        Task.FromResult<OptimizelyTypeSchema?>(null);
 
     /// <summary>Key, type and names of one item (latest version in the locale), or null when it is unknown.</summary>
     Task<OptimizelyChildItem?> GetItemAsync(string contentKey, string locale, CancellationToken cancellationToken = default) =>

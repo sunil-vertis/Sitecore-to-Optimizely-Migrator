@@ -391,21 +391,21 @@ public partial class MainWindow : Window
             var sitecoreSettings = ReadSitecoreSettings();
             var (sitecoreHttp, sitecore) = CreateSitecoreClient(sitecoreSettings);
             using var _sitecoreHttp = sitecoreHttp;
-            using var optiHttp = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
+            using var optiHttp = new HttpClient(new Migrator.Core.Http.TransientRetryHandler(new HttpClientHandler())) { Timeout = TimeSpan.FromMinutes(5) };
             var opti = new OptimizelyCmsClient(optiHttp, ReadOptiSettings());
 
             var useDam = UseDamCheck.IsChecked == true;
             var damSettings = useDam ? ReadDamSettings() : null;
-            using var damHttp = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+            using var damHttp = new HttpClient(new Migrator.Core.Http.TransientRetryHandler(new HttpClientHandler())) { Timeout = TimeSpan.FromMinutes(10) };
             var dam = damSettings is null ? null : new OptimizelyDamClient(damHttp, damSettings);
 
             var engine = new MigrationEngine(sitecore, opti, dam: dam);
 
             engine.Progress += (_, args) =>
             {
-                Dispatcher.Invoke(() =>
+                Dispatcher.InvokeAsync(() =>
                 {
-                    AppendLog(args.Message);
+                    AppendLog(args.Message, writeToFile: false);
                     if (args.Total > 0)
                         ProgressBar.Value = Math.Min(100, args.Current * 100.0 / args.Total);
                     if (args.Item is not null)
@@ -507,11 +507,11 @@ public partial class MainWindow : Window
         {
             var (sitecoreHttp, sitecore) = CreateSitecoreClient(ReadSitecoreSettings());
             using var _sitecoreHttp = sitecoreHttp;
-            using var optiHttp = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
+            using var optiHttp = new HttpClient(new Migrator.Core.Http.TransientRetryHandler(new HttpClientHandler())) { Timeout = TimeSpan.FromMinutes(5) };
             var engine = new MigrationEngine(sitecore, new OptimizelyCmsClient(optiHttp, ReadOptiSettings()));
-            engine.Progress += (_, args) => Dispatcher.Invoke(() =>
+            engine.Progress += (_, args) => Dispatcher.InvokeAsync(() =>
             {
-                AppendLog(args.Message);
+                AppendLog(args.Message, writeToFile: false);
                 if (args.Item is not null)
                     _results.Add(args.Item);
                 StatusText.Text = args.Message;
@@ -620,7 +620,7 @@ public partial class MainWindow : Window
 
             AppendLog($"Scan done: {result.FolderCount} folder(s), {result.Components.Count} components, {result.Summary.Count} templates.");
             StatusText.Text = "Scan done";
-            new PageDataScanWindow(result, scanned, folder, AppendLog) { Owner = this }.Show();
+            new PageDataScanWindow(result, scanned, folder, m => AppendLog(m)) { Owner = this }.Show();
         }
         catch (OperationCanceledException)
         {
@@ -748,11 +748,13 @@ public partial class MainWindow : Window
         return value;
     }
 
-    private void AppendLog(string message)
+    /// <param name="writeToFile">False for engine messages: the engine already writes them to the log file.</param>
+    private void AppendLog(string message, bool writeToFile = true)
     {
         var line = $"{DateTime.Now:HH:mm:ss}  {message}";
         _logLines.Insert(0, line);
-        Log.Information("{Message}", message);
+        if (writeToFile)
+            Log.Information("{Message}", message);
         while (_logLines.Count > 500)
             _logLines.RemoveAt(_logLines.Count - 1);
     }

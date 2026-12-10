@@ -50,6 +50,9 @@ public sealed class MigrationEngine
     {
         _containerChildren.Clear();
         _damChecked.Clear();
+        _itemsById.Clear();
+        _itemsByPath.Clear();
+        _savedFingerprints.Clear();
         var result = new MigrationRunResult
         {
             DryRun = options.DryRun,
@@ -145,6 +148,7 @@ public sealed class MigrationEngine
         // Parents before children: sort by path depth
         var ordered = items.OrderBy(i => i.Path.Count(c => c == '/')).ThenBy(i => i.Path).ToList();
         var byId = ordered.ToDictionary(i => i.Id);
+        await CheckMappingAgainstCmsAsync(ordered, index, result, cancellationToken);
 
         // Pass A: media (to the DAM when enabled, otherwise to CMS media)
         var mediaItems = ordered.Where(i => i.IsMediaItem || IsMediaMapped(index, i)).ToList();
@@ -267,6 +271,12 @@ public sealed class MigrationEngine
             try
             {
                 var properties = await BuildPropertiesAsync(item, typeMap, index, idMap, options, cancellationToken);
+
+                // Nothing new to patch (no reference was resolved after Pass B saved it): do not save again,
+                // which would only add another version.
+                if (_savedFingerprints.TryGetValue(existing.OptimizelyKey, out var saved) && saved == Fingerprint(properties))
+                    continue;
+
                 await SaveDroppingMissingReferencesAsync(
                     () => _optimizely.UpdateContentAsync(
                         existing.OptimizelyKey,
@@ -1144,6 +1154,7 @@ public sealed class MigrationEngine
                 try
                 {
                     var key = existingKey;
+                    var fingerprint = Fingerprint(properties);
                     var updated = await SaveDroppingMissingReferencesAsync(
                         () => _optimizely.UpdateContentAsync(
                             key,
@@ -1155,6 +1166,7 @@ public sealed class MigrationEngine
                         notes,
                         item.Path,
                         cancellationToken);
+                    _savedFingerprints[updated.Key] = fingerprint;
                     noteText = notes.Count == 0 ? "" : " " + string.Join(" ", notes);
 
                     idMap.Upsert(new IdMapEntry
@@ -1191,6 +1203,7 @@ public sealed class MigrationEngine
                 }
             }
 
+            var createdFingerprint = Fingerprint(properties);
             var created = await SaveDroppingMissingReferencesAsync(
                 () => _optimizely.CreateContentAsync(new OptimizelyCreateContentRequest
                 {
@@ -1205,6 +1218,7 @@ public sealed class MigrationEngine
                 notes,
                 item.Path,
                 cancellationToken);
+            _savedFingerprints[created.Key] = createdFingerprint;
             noteText = notes.Count == 0 ? "" : " " + string.Join(" ", notes);
 
             idMap.Upsert(new IdMapEntry
@@ -1306,8 +1320,8 @@ public sealed class MigrationEngine
                 ResolveMediaUrl = mediaId => idMap.GetDamAsset(mediaId)?.Url,
                 RewriteRichTextMediaLinks = options.UseDam,
                 ResolveMediaIdByPathAsync = path => ResolveMediaIdByPathAsync(path, cancellationToken),
-                ResolveItemAsync = id => _sitecore.GetItemByIdAsync(id, cancellationToken),
-                ResolveItemByPathAsync = path => _sitecore.GetItemByPathAsync(path, cancellationToken),
+                ResolveItemAsync = id => CachedItemByIdAsync(id, cancellationToken),
+                ResolveItemByPathAsync = path => CachedItemByPathAsync(path, cancellationToken),
                 ResolveOrUploadMediaAsync = async mediaId =>
                 {
                     var existing = idMap.GetOptimizelyKey(mediaId);
@@ -1329,7 +1343,7 @@ public sealed class MigrationEngine
                         try
                         {
                             // Media referenced from a field but outside the migrated subtree: look up its path.
-                            var mediaItem = await _sitecore.GetItemByIdAsync(mediaId, cancellationToken);
+                            var mediaItem = await CachedItemByIdAsync(mediaId, cancellationToken);
                             var mediaPath = mediaItem?.Path ?? $"(media:{mediaId})";
                             var outcome = await EnsureDamAssetAsync(mediaId, mediaPath, mediaItem?.DisplayName, options, idMap, cancellationToken);
                             var reference = outcome is null ? null : DamReference.For(outcome.Entry.AssetType, outcome.Entry.AssetId);
@@ -1465,7 +1479,7 @@ public sealed class MigrationEngine
         foreach (var part in value.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             if (Guid.TryParse(part.Trim('{', '}'), out var id) &&
-                await _sitecore.GetItemByIdAsync(id, cancellationToken) is { } selectedItem)
+                await CachedItemByIdAsync(id, cancellationToken) is { } selectedItem)
                 items.Add(selectedItem);
         }
 
@@ -1733,7 +1747,7 @@ public sealed class MigrationEngine
             return null;
         }
 
-        var mediaItem = await _sitecore.GetItemByIdAsync(mediaId.Value, cancellationToken);
+        var mediaItem = await CachedItemByIdAsync(mediaId.Value, cancellationToken);
         var mediaPath = mediaItem?.Path ?? $"(media:{mediaId})";
 
         DamAssetEntry? entry = idMap.GetDamAsset(mediaId.Value);
@@ -1771,12 +1785,35 @@ public sealed class MigrationEngine
             return null;
 
         if (Guid.TryParse(ds, out var id))
-            return await _sitecore.GetItemByIdAsync(id, cancellationToken);
+            return await CachedItemByIdAsync(id, cancellationToken);
 
         var path = ds.StartsWith("local:", StringComparison.OrdinalIgnoreCase)
             ? page.Path + "/" + ds["local:".Length..].Trim('/')
             : ds.StartsWith("/", StringComparison.Ordinal) ? ds : page.Path + "/" + ds.Trim('/');
-        return await _sitecore.GetItemByPathAsync(path, cancellationToken);
+        return await CachedItemByPathAsync(path, cancellationToken);
+    }
+
+    // Sitecore items looked up while building fields (media, links, datasources) are cached for the run:
+    // the same media item or datasource is often referenced by many items and by Pass B and Pass C.
+    private readonly Dictionary<Guid, SitecoreItemDto?> _itemsById = new();
+    private readonly Dictionary<string, SitecoreItemDto?> _itemsByPath = new(StringComparer.OrdinalIgnoreCase);
+
+    private async Task<SitecoreItemDto?> CachedItemByIdAsync(Guid id, CancellationToken cancellationToken)
+    {
+        if (_itemsById.TryGetValue(id, out var cached))
+            return cached;
+        var item = await _sitecore.GetItemByIdAsync(id, cancellationToken);
+        _itemsById[id] = item;
+        return item;
+    }
+
+    private async Task<SitecoreItemDto?> CachedItemByPathAsync(string path, CancellationToken cancellationToken)
+    {
+        if (_itemsByPath.TryGetValue(path, out var cached))
+            return cached;
+        var item = await _sitecore.GetItemByPathAsync(path, cancellationToken);
+        _itemsByPath[path] = item;
+        return item;
     }
 
     private async Task<SitecoreItemDto> GetFullItemAsync(SitecoreItemDto item, CancellationToken cancellationToken)
@@ -1797,7 +1834,7 @@ public sealed class MigrationEngine
         Guid? id = null;
         try
         {
-            id = (await _sitecore.GetItemByPathAsync(path, cancellationToken))?.Id;
+            id = (await CachedItemByPathAsync(path, cancellationToken))?.Id;
         }
         catch (Exception ex)
         {
@@ -1845,6 +1882,12 @@ public sealed class MigrationEngine
     /// <summary>DAM references checked against the DAM in this run (media id → reference, null when none).</summary>
     private readonly Dictionary<Guid, string?> _damChecked = new();
 
+    /// <summary>What Pass B saved per CMS key in this run, so Pass C only saves items whose references changed.</summary>
+    private readonly Dictionary<string, string> _savedFingerprints = new(StringComparer.OrdinalIgnoreCase);
+
+    private static string Fingerprint(Dictionary<string, object?> properties) =>
+        System.Text.Json.JsonSerializer.Serialize(properties);
+
     private readonly Dictionary<string, IReadOnlyList<OptimizelyChildItem>> _containerChildren = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
@@ -1888,6 +1931,80 @@ public sealed class MigrationEngine
                         || string.Equals(c.RouteSegment, segment, StringComparison.OrdinalIgnoreCase))
             .Select(c => c.Key)
             .FirstOrDefault(key => !idMap.IsOptimizelyKeyMapped(key));
+    }
+
+    /// <summary>
+    /// Before saving anything: compares the mappings this run uses with the CMS content types, so a mapping that
+    /// the CMS would reject (type or property missing, child block type not allowed) is reported up front instead
+    /// of as many failed items. Warnings only; the run continues.
+    /// </summary>
+    private async Task CheckMappingAgainstCmsAsync(
+        IReadOnlyList<SitecoreItemDto> items, MappingIndex index, MigrationRunResult result, CancellationToken cancellationToken)
+    {
+        var typeOf = items.ToDictionary(i => i.Id, i => index.Find(i));
+        var schemas = new Dictionary<string, OptimizelyTypeSchema?>(StringComparer.OrdinalIgnoreCase);
+        async Task<OptimizelyTypeSchema?> SchemaAsync(string key)
+        {
+            if (!schemas.TryGetValue(key, out var schema))
+            {
+                try { schema = await _optimizely.GetContentTypeSchemaAsync(key, cancellationToken); }
+                catch (Exception ex) when (ex is not OperationCanceledException) { schema = null; }
+                schemas[key] = schema;
+            }
+            return schema;
+        }
+
+        var warnings = new HashSet<string>();
+        foreach (var map in typeOf.Values.OfType<TypeMapping>().DistinctBy(m => m.SitecoreTemplateId))
+        {
+            if (string.IsNullOrWhiteSpace(map.OptimizelyContentType)
+                || string.Equals(map.CreateAs, "folder", StringComparison.OrdinalIgnoreCase)
+                || map.OptimizelyContentType.StartsWith("Sys", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            var schema = await SchemaAsync(map.OptimizelyContentType);
+            if (schema is null)
+                continue; // cannot read the type: nothing to compare
+            if (!schema.Exists)
+            {
+                warnings.Add($"Mapping: {map.SitecoreTemplateName} maps to the CMS type {map.OptimizelyContentType}, which does not exist in the CMS.");
+                continue;
+            }
+
+            foreach (var field in map.Fields ?? [])
+            {
+                if (string.IsNullOrWhiteSpace(field.Optimizely))
+                    continue;
+                if (!schema.Properties.TryGetValue(field.Optimizely, out var property))
+                {
+                    warnings.Add($"Mapping: {map.SitecoreTemplateName}.{field.Sitecore} goes to {map.OptimizelyContentType}.{field.Optimizely}, which the CMS type does not have; it will be left out.");
+                    continue;
+                }
+                if (property.AllowedTypes.Count == 0
+                    || field.Kind is not ("childComponents" or "childContent"))
+                    continue;
+
+                // Child items of this type that go into the property must be an allowed block type.
+                var parents = items.Where(i => typeOf[i.Id] == map).Select(i => i.Path + "/").ToList();
+                var childTypes = items
+                    .Where(c => parents.Any(p => c.Path.StartsWith(p, StringComparison.OrdinalIgnoreCase) && c.Path.IndexOf('/', p.Length) < 0))
+                    .Select(c => typeOf[c.Id]?.OptimizelyContentType)
+                    .OfType<string>()
+                    .Where(t => !property.AllowedTypes.Contains(t, StringComparer.OrdinalIgnoreCase))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+                if (childTypes.Count > 0)
+                    warnings.Add($"Mapping: {map.OptimizelyContentType}.{field.Optimizely} only allows {string.Join(", ", property.AllowedTypes)}, " +
+                                 $"but child items of {map.SitecoreTemplateName} map to {string.Join(", ", childTypes)}; the CMS will reject them.");
+            }
+        }
+
+        foreach (var warning in warnings.Order())
+        {
+            result.Warnings.Add(warning);
+            _log.Warning("{Warning}", warning);
+            Report("WARNING " + warning);
+        }
     }
 
     /// <summary>Same name: item name or display name against the CMS display name or URL segment, ignoring case,
@@ -2004,11 +2121,22 @@ public sealed class MigrationEngine
         CancellationToken cancellationToken = default)
     {
         var waits = 0;
+        var undefinedDropped = 0;
         for (var attempt = 0; ; attempt++)
         {
             try
             {
                 return await save();
+            }
+            catch (Exception ex) when (undefinedDropped < 50 && UndefinedProperty(ex.Message) is { } undefinedName
+                                       && properties.Remove(undefinedName))
+            {
+                // The mapping names a property the CMS type does not have (any more): save the rest instead of
+                // failing the whole item.
+                undefinedDropped++;
+                attempt--;
+                _log.Warning("CMS type has no property {Property} for {Path}; saving without it", undefinedName, path);
+                notes?.Add($"Left out '{undefinedName}': the CMS content type does not have this property (update the mapping or the CMS type).");
             }
             catch (Exception ex) when (attempt < 3 + DamIndexTries && MissingReferences(ex.Message) is { Count: > 0 } missing)
             {
@@ -2034,6 +2162,12 @@ public sealed class MigrationEngine
             }
         }
     }
+
+    private static readonly Regex UndefinedPropertyPattern =
+        new(@"Property '([^']+)' is not defined on content type", RegexOptions.IgnoreCase);
+
+    private static string? UndefinedProperty(string message) =>
+        UndefinedPropertyPattern.Match(message) is { Success: true } m ? m.Groups[1].Value : null;
 
     /// <summary>True when every reference is a DAM image that exists in the DAM.</summary>
     private async Task<bool> AllInDamAsync(ISet<string> refs, CancellationToken cancellationToken)
@@ -2151,7 +2285,7 @@ public sealed class MigrationEngine
         {
             var item = loaded.TryGetValue(id, out var loadedItem)
                 ? loadedItem
-                : await _sitecore.GetItemByIdAsync(id, cancellationToken);
+                : await CachedItemByIdAsync(id, cancellationToken);
             if (item is null)
             {
                 Report($"Skip GUID {id:D} was not found in Sitecore.");

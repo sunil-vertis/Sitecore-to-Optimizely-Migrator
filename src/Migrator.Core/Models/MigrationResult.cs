@@ -30,6 +30,9 @@ public sealed class MigrationRunResult
     public List<MigrationItemResult> Items { get; } = [];
     public List<string> ValidationErrors { get; } = [];
 
+    /// <summary>Problems found before saving (mapping against the CMS content types). The run continues.</summary>
+    public List<string> Warnings { get; } = [];
+
     public int Created => Items.Count(i => i.Status == MigrationItemStatus.Created);
     public int Updated => Items.Count(i => i.Status == MigrationItemStatus.Updated);
     public int Skipped => Items.Count(i => i.Status == MigrationItemStatus.Skipped);

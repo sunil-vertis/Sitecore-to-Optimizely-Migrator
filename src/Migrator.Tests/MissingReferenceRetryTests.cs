@@ -92,8 +92,21 @@ public sealed class MissingReferenceRetryTests : IDisposable
         Assert.Empty(cms.Created);
     }
 
+    [Fact]
+    public async Task Property_the_CMS_type_does_not_have_is_left_out_and_the_item_is_saved()
+    {
+        var cms = new RejectingCms(rejectDamImages: false, undefinedProperty: "title");
+
+        var r = await RunAsync(cms);
+
+        var item = Assert.Single(r.Items, i => i.TemplateName == "Gallery Image");
+        Assert.Equal(MigrationItemStatus.Created, item.Status);
+        Assert.Contains("the CMS content type does not have this property", item.Message);
+        Assert.DoesNotContain("title", Assert.Single(cms.Created, c => c.ContentType == "GalleryImageItem").Properties.Keys);
+    }
+
     /// <summary>CMS that rejects DAM image references, or every save, the way the REST API reports it.</summary>
-    private sealed class RejectingCms(bool rejectDamImages, int rejectTimes = int.MaxValue) : IOptimizelyClient
+    private sealed class RejectingCms(bool rejectDamImages, int rejectTimes = int.MaxValue, string? undefinedProperty = null) : IOptimizelyClient
     {
         public List<OptimizelyCreateContentRequest> Created { get; } = [];
         public int Attempts { get; private set; }
@@ -104,7 +117,12 @@ public sealed class MissingReferenceRetryTests : IDisposable
             if (!request.IsFolder)
             {
                 Attempts++;
-                if (!rejectDamImages)
+                if (undefinedProperty is not null)
+                {
+                    if (request.Properties.ContainsKey(undefinedProperty))
+                        throw new InvalidOperationException($$"""Create content failed (400): {"detail":"Property '{{undefinedProperty}}' is not defined on content type 'GalleryImageItem'"}""");
+                }
+                else if (!rejectDamImages)
                     throw new InvalidOperationException("""Create content failed (400): {"detail":"Property 'x' is not defined on content type 'GalleryImageItem'"}""");
 
                 var dam = request.Properties.Values.OfType<string>().FirstOrDefault(v => v.StartsWith("cms://content/DamImageSource/"));

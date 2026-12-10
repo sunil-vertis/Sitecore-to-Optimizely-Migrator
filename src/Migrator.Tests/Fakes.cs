@@ -213,6 +213,10 @@ public sealed class RecordingCms : IOptimizelyClient
 {
     public List<OptimizelyCreateContentRequest> Created { get; } = [];
     public Dictionary<string, OptimizelyChildItem> Items { get; } = new();
+    public Dictionary<string, OptimizelyTypeSchema> Schemas { get; } = new();
+
+    public Task<OptimizelyTypeSchema?> GetContentTypeSchemaAsync(string typeKey, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Schemas.TryGetValue(typeKey, out var t) ? t : null);
 
     public Task<OptimizelyChildItem?> GetItemAsync(string contentKey, string locale, CancellationToken cancellationToken = default) =>
         Task.FromResult(Items.TryGetValue(contentKey, out var i) ? i : null);
