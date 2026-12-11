@@ -90,6 +90,7 @@ public sealed class ChildItemListTests : IDisposable
     public async Task Panel_items_go_into_panels_as_inline_blocks()
     {
         var panels = Data + "/Custom Panels";
+        // The CMS list type is not known here (no schema), so the items stay inline.
         _sitecore.AddItem(panels, "Panels", PanelsTemplate, new());
         _sitecore.AddItem(panels + "/Empowering Digital Workplaces", "PanelItem", PanelItemTemplate, new()
         {
@@ -105,6 +106,30 @@ public sealed class ChildItemListTests : IDisposable
         Assert.Equal("PanelItem", entry["contentType"]);
         Assert.Equal("Empowering Digital Workplaces", entry["displayName"]);
         Assert.Equal("Find out more", ValueOf(Props(entry), "ctaText"));
+    }
+
+    [Fact]
+    public async Task Panel_items_in_a_CMS_content_area_are_shared_blocks_in_a_folder_named_after_the_panels()
+    {
+        _cms.Schemas["Panels"] = new Migrator.Core.Abstractions.OptimizelyTypeSchema
+        {
+            Key = "Panels",
+            Properties = { ["panelItems"] = new() { Type = "array", ItemType = "content" } }
+        };
+        var panels = Data + "/Custom Panels";
+        _sitecore.AddItem(panels, "Panels", PanelsTemplate, new());
+        _sitecore.AddItem(panels + "/Empowering Digital Workplaces", "PanelItem", PanelItemTemplate, new() { ["Title"] = "Empowering Digital Workplaces" });
+
+        await RunAsync(panels);
+
+        var folder = Assert.Single(_cms.Created, c => c.ContentType == "SysContentFolder");
+        Assert.Equal("Custom Panels", folder.DisplayName);
+        var item = Assert.Single(_cms.Created, c => c.ContentType == "PanelItem");
+        Assert.Equal($"cms{_cms.Created.IndexOf(folder) + 1}", item.Container);
+        var patched = Assert.Single(_cms.Updated, u => u.Properties.ContainsKey("panelItems"));
+        var entry = Assert.IsAssignableFrom<IReadOnlyDictionary<string, object?>>(
+            Assert.Single(Assert.IsAssignableFrom<IEnumerable<object>>(patched.Properties["panelItems"])));
+        Assert.Equal($"cms://content/cms{_cms.Created.IndexOf(item) + 1}", entry["reference"]);
     }
 
     [Fact]

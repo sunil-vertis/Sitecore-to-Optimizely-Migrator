@@ -228,6 +228,16 @@ public sealed class RecordingCms : IOptimizelyClient
         return Task.FromResult(new OptimizelyContentResult { Key = $"cms{Created.Count}", ContentType = request.ContentType });
     }
 
+    /// <summary>When true, GetChildrenAsync lists what was created in a container (like the real CMS).</summary>
+    public bool ListCreatedChildren { get; set; }
+
+    public Task<IReadOnlyList<OptimizelyChildItem>> GetChildrenAsync(string containerKey, string locale, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<OptimizelyChildItem>>(!ListCreatedChildren ? [] : Created
+            .Select((c, i) => (c, key: $"cms{i + 1}"))
+            .Where(x => x.c.Container == containerKey)
+            .Select(x => new OptimizelyChildItem { Key = x.key, ContentType = x.c.ContentType, DisplayName = x.c.DisplayName })
+            .ToList());
+
     public List<(string Key, Dictionary<string, object?> Properties)> Updated { get; } = [];
 
     public Task<OptimizelyContentResult> UpdateContentAsync(string contentKey, string locale, string displayName, Dictionary<string, object?> properties, CancellationToken cancellationToken = default)

@@ -50,6 +50,7 @@ public sealed class MigrationEngine
     {
         _containerChildren.Clear();
         _damChecked.Clear();
+        _childFolders.Clear();
         _undefinedByType.Clear();
         _schemas.Clear();
         _itemsById.Clear();
@@ -347,16 +348,18 @@ public sealed class MigrationEngine
 
     /// <summary>Moves an existing CMS item under <paramref name="containerKey"/> when it is somewhere else.</summary>
     private async Task MoveUnderParentIfNeededAsync(
-        SitecoreItemDto item, string existingKey, string containerKey, IdMapStore idMap, List<string> notes, CancellationToken cancellationToken)
+        SitecoreItemDto item, string existingKey, string containerKey, IdMapStore idMap, List<string> notes, CancellationToken cancellationToken,
+        bool alwaysMove = false)
     {
         if (string.IsNullOrEmpty(containerKey) || string.Equals(existingKey, containerKey, StringComparison.OrdinalIgnoreCase))
             return;
 
         // Never move an existing page away from the CMS page of its Sitecore parent (for example "First level
         // children" with the Home key would take About Ricoh's sub-pages out of About Ricoh).
+        // Child blocks of a list block always go to the folder named after that block.
         var slash = item.Path.TrimEnd('/').LastIndexOf('/');
         var parentKey = slash > 0 ? idMap.GetOptimizelyKeyByPath(item.Path[..slash]) : null;
-        if (!string.IsNullOrEmpty(parentKey)
+        if (!alwaysMove && !string.IsNullOrEmpty(parentKey)
             && !string.Equals(parentKey, containerKey, StringComparison.OrdinalIgnoreCase)
             && !string.Equals(parentKey, existingKey, StringComparison.OrdinalIgnoreCase)
             && await _optimizely.ContentExistsAsync(parentKey, cancellationToken))
@@ -1022,10 +1025,22 @@ public sealed class MigrationEngine
             };
         }
 
-        // A child of a block that lists its children (carousel slide, panel, accordion item…) goes into that block.
+        // A child of a block that lists its children (carousel slide, panel, accordion item…) goes into that block:
+        // as a shared block in a folder named after the block when the list is a content area, otherwise inline.
+        SitecoreItemDto? sharedListParent = null;
         if (string.Equals(typeMap.CreateAs, "component", StringComparison.OrdinalIgnoreCase) &&
-            ListParentOf(item, byId, index) is { } listParent)
+            ListParentOf(item, byId, index) is { } listOwner)
         {
+            var sharedList = await SharedChildListAsync(listOwner, index, cancellationToken);
+            if (sharedList is not null && (sharedList.AllowedTypes.Count == 0
+                    || sharedList.AllowedTypes.Contains(typeMap.OptimizelyContentType, StringComparer.OrdinalIgnoreCase)))
+                sharedListParent = listOwner;
+        }
+
+        if (sharedListParent is null && string.Equals(typeMap.CreateAs, "component", StringComparison.OrdinalIgnoreCase) &&
+            ListParentOf(item, byId, index) is { } inlineParent)
+        {
+            var listParent = inlineParent;
             return new MigrationItemResult
             {
                 SitecoreId = item.Id,
@@ -1075,16 +1090,28 @@ public sealed class MigrationEngine
                 Message = (coverageWarning is null
                     ? $"Dry-run: {item.Path} → {typeMap.OptimizelyContentType}."
                     : $"Dry-run: {item.Path} → {typeMap.OptimizelyContentType}. {coverageWarning}") + layoutNote
+                    + (sharedListParent is null ? ""
+                        : $" Shared block in folder '{NameOf(sharedListParent)}', added to the list of {sharedListParent.Path}.")
             };
         }
 
         try
         {
+            // Child of a block with a content-area list: it goes into the folder named after that block.
+            string? sharedFolderKey = null;
+            if (sharedListParent is not null)
+            {
+                sharedFolderKey = await EnsureChildFolderAsync(sharedListParent, byId, index, idMap, options, cancellationToken);
+                if (sharedFolderKey is null)
+                    return Fail(item, typeMap.OptimizelyContentType,
+                        $"{sharedListParent.Path} is not in the CMS, so its folder for child blocks could not be made.");
+            }
+
             // Not in the id map (for example the id map was cleared or is from another machine):
             // reuse an item with the same type and name that already exists in the target container.
             if (string.IsNullOrEmpty(existingKey))
             {
-                var found = await FindExistingInContainerAsync(item, typeMap, byId, index, idMap, options, cancellationToken);
+                var found = await FindExistingInContainerAsync(item, typeMap, byId, index, idMap, options, cancellationToken, sharedFolderKey);
                 if (found is not null)
                 {
                     existingKey = found;
@@ -1108,7 +1135,7 @@ public sealed class MigrationEngine
             {
                 _log.Warning("Mapped Opti key {Key} for {Path} was deleted in the CMS; creating it again", existingKey, item.Path);
                 idMap.Remove(item.Id);
-                existingKey = await FindExistingInContainerAsync(item, typeMap, byId, index, idMap, options, cancellationToken);
+                existingKey = await FindExistingInContainerAsync(item, typeMap, byId, index, idMap, options, cancellationToken, sharedFolderKey);
                 if (existingKey is not null)
                     idMap.Upsert(new IdMapEntry
                     {
@@ -1121,15 +1148,18 @@ public sealed class MigrationEngine
                     });
             }
 
-            var containerKey = string.IsNullOrWhiteSpace(typeMap.TargetContainerKey)
+            var containerKey = sharedFolderKey ?? (string.IsNullOrWhiteSpace(typeMap.TargetContainerKey)
                 ? ResolveContainerKey(item, byId, idMap, index, options.Paths.OptimizelyTargetContainerKey)
-                : typeMap.TargetContainerKey.Trim();
+                : typeMap.TargetContainerKey.Trim());
             var notes = new List<string>();
 
             // Moved in Sitecore (or migrated under another parent earlier): put it under the right parent,
             // also when the item itself is not updated (folders, or overwrite off).
             if (!string.IsNullOrEmpty(existingKey))
-                await MoveUnderParentIfNeededAsync(item, existingKey, containerKey, idMap, notes, cancellationToken);
+                await MoveUnderParentIfNeededAsync(item, existingKey, containerKey, idMap, notes, cancellationToken,
+                    alwaysMove: sharedFolderKey is not null);
+            if (sharedListParent is not null)
+                notes.Add($"In folder '{NameOf(sharedListParent)}', in the list of {sharedListParent.Path}.");
 
             if (!string.IsNullOrEmpty(existingKey) && (isFolder || !options.OverwriteExisting))
             {
@@ -1481,6 +1511,11 @@ public sealed class MigrationEngine
             typed = true;
         var notAllowed = new List<string>();
 
+        // A content area of a block: the children are shared blocks in a folder named after the block, and the
+        // list holds references to them. Children not in the CMS yet are added by Pass C once they are created.
+        var shared = !selected && await SharedChildListAsync(parent, index, cancellationToken) is not null;
+        var pending = 0;
+
         foreach (var child in selected
                      ? await SelectedItemsAsync(parent, fieldMap.Sitecore, cancellationToken)
                      : await _sitecore.GetChildrenAsync(parent.Id, cancellationToken))
@@ -1505,6 +1540,16 @@ public sealed class MigrationEngine
                 continue;
             }
 
+            if (shared)
+            {
+                var childKey = idMap.GetOptimizelyKey(child.Id);
+                if (string.IsNullOrEmpty(childKey))
+                    pending++;
+                else
+                    entries.Add(new Dictionary<string, object?> { ["reference"] = ContentReferenceFormat.Format(childKey) });
+                continue;
+            }
+
             var full = await GetFullItemAsync(child, cancellationToken);
             var props = await BuildPropertiesAsync(full, map, index, idMap, options, cancellationToken, notes: null, includeLayout: false);
             var wrapped = props.ToDictionary(kv => kv.Key, kv => (object?)new Dictionary<string, object?> { ["value"] = kv.Value });
@@ -1519,6 +1564,8 @@ public sealed class MigrationEngine
         }
 
         notes?.Add($"{fieldMap.Optimizely}: {entries.Count} child item(s)" +
+                   (shared ? $" as shared blocks in folder '{NameOf(parent)}'" : "") +
+                   (pending > 0 ? $"; {pending} created in that folder and added after this item (Pass C)" : "") +
                    (notMapped.Count > 0 ? $"; not mapped, left out: {string.Join(", ", notMapped)}" : "") +
                    (skippedChildren.Count > 0 ? $"; skipped: {string.Join(", ", skippedChildren)}" : "") +
                    (notAllowed.Count > 0 ? $"; left out, the CMS list only allows {string.Join(", ", property!.AllowedTypes)}: {string.Join(", ", notAllowed)}" : "") +
@@ -1544,6 +1591,82 @@ public sealed class MigrationEngine
         }
 
         return items;
+    }
+
+    /// <summary>
+    /// The CMS property of a block that lists its Sitecore children when that property is a content area
+    /// (array of "content"): its children become shared blocks referenced from it. Null when the children stay
+    /// inline: the type does not say childBlocksInFolder, the parent is not a block, or the list is of one fixed block type.
+    /// </summary>
+    private async Task<OptimizelyPropertySchema?> SharedChildListAsync(
+        SitecoreItemDto parent, MappingIndex index, CancellationToken cancellationToken)
+    {
+        var map = index.Find(parent);
+        if (map is null || !map.ChildBlocksInFolder || !string.Equals(map.CreateAs, "component", StringComparison.OrdinalIgnoreCase))
+            return null;
+        var field = map.Fields.FirstOrDefault(f => ChildItemsKind.Is(f.Kind) && !ChildItemsKind.IsSelected(f.Kind));
+        if (field is null)
+            return null;
+        var property = (await CmsSchemaAsync(map.OptimizelyContentType, cancellationToken))?.Properties.GetValueOrDefault(field.Optimizely);
+        return string.Equals(property?.ItemType, "content", StringComparison.OrdinalIgnoreCase) ? property : null;
+    }
+
+    /// <summary>Folder for the child blocks of a list block, per CMS block key (made once per run).</summary>
+    private readonly Dictionary<string, string> _childFolders = new(StringComparer.OrdinalIgnoreCase);
+
+    private static string NameOf(SitecoreItemDto item) =>
+        (string.IsNullOrWhiteSpace(item.DisplayName) ? item.Name : item.DisplayName).Trim();
+
+    /// <summary>
+    /// The folder named after <paramref name="parent"/>, next to the parent block in the CMS: the existing one
+    /// with that name, or a new one. Null when the parent block is not in the CMS.
+    /// </summary>
+    private async Task<string?> EnsureChildFolderAsync(
+        SitecoreItemDto parent,
+        IReadOnlyDictionary<Guid, SitecoreItemDto> byId,
+        MappingIndex index,
+        IdMapStore idMap,
+        MigrationOptions options,
+        CancellationToken cancellationToken)
+    {
+        var parentKey = idMap.GetOptimizelyKey(parent.Id);
+        if (string.IsNullOrEmpty(parentKey))
+            return null;
+        if (_childFolders.TryGetValue(parentKey, out var cached))
+            return cached;
+
+        var parentMap = index.Find(parent);
+        var container = await _optimizely.GetContainerAsync(parentKey, cancellationToken);
+        if (string.IsNullOrEmpty(container))
+            container = string.IsNullOrWhiteSpace(parentMap?.TargetContainerKey)
+                ? ResolveContainerKey(parent, byId, idMap, index, options.Paths.OptimizelyTargetContainerKey)
+                : parentMap!.TargetContainerKey!.Trim();
+
+        var name = NameOf(parent);
+        IReadOnlyList<OptimizelyChildItem> siblings;
+        try { siblings = await _optimizely.GetChildrenAsync(container, options.Optimizely.Locale, cancellationToken); }
+        catch (Exception ex) when (ex is not OperationCanceledException) { siblings = []; }
+
+        var folderKey = siblings
+            .Where(c => c.ContentType?.Contains("Folder", StringComparison.OrdinalIgnoreCase) == true)
+            .FirstOrDefault(c => string.Equals(c.DisplayName?.Trim(), name, StringComparison.OrdinalIgnoreCase))?.Key;
+        if (folderKey is null)
+        {
+            var created = await _optimizely.CreateContentAsync(new OptimizelyCreateContentRequest
+            {
+                ContentType = "SysContentFolder",
+                Container = container,
+                DisplayName = name,
+                Locale = options.Optimizely.Locale,
+                IsFolder = true
+            }, cancellationToken);
+            folderKey = created.Key;
+            _containerChildren.Remove(container);
+            Report($"Created folder '{name}' in {container} for the child blocks of {parent.Path} → {folderKey}");
+        }
+
+        _childFolders[parentKey] = folderKey;
+        return folderKey;
     }
 
     /// <summary>The mapped parent whose child-list property holds this item, if any.</summary>
@@ -1961,11 +2084,12 @@ public sealed class MigrationEngine
         MappingIndex index,
         IdMapStore idMap,
         MigrationOptions options,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? containerOverride = null)
     {
-        var container = string.IsNullOrWhiteSpace(typeMap.TargetContainerKey)
+        var container = containerOverride ?? (string.IsNullOrWhiteSpace(typeMap.TargetContainerKey)
             ? ResolveContainerKey(item, byId, idMap, index, options.Paths.OptimizelyTargetContainerKey)
-            : typeMap.TargetContainerKey.Trim();
+            : typeMap.TargetContainerKey.Trim());
         if (string.IsNullOrWhiteSpace(container))
             return null;
 

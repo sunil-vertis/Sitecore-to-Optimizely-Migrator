@@ -79,6 +79,14 @@ public sealed class TypeMapping
     [JsonPropertyName("skipDescendants")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool SkipDescendants { get; set; }
+    /// <summary>
+    /// When true, the child blocks of this block are created as shared blocks in a folder named after the block,
+    /// and its content-area list references them. Otherwise they stay inline in the list (lists of one fixed block
+    /// type are always inline: the CMS does not take references there).
+    /// </summary>
+    [JsonPropertyName("childBlocksInFolder")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ChildBlocksInFolder { get; set; }
 
     [JsonPropertyName("ignoreFields")]
     public List<string> IgnoreFields { get; set; } = [];

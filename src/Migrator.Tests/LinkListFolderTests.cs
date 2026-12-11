@@ -83,15 +83,61 @@ public sealed class LinkListFolderTests : IDisposable
     }
 
     [Fact]
-    public async Task Links_in_a_CMS_content_list_are_sent_with_their_content_type()
+    public async Task Links_in_a_CMS_content_area_are_shared_blocks_in_a_folder_named_after_the_list()
     {
         var r = await RunListAsync("LinkListLink", "LinkItem");
 
         Assert.DoesNotContain(r.Items, i => i.Status == MigrationItemStatus.Failed);
         var list = Assert.Single(_cms.Created, c => c.ContentType == "StickyLinkList");
-        var link = Assert.IsType<Dictionary<string, object?>>(Assert.Single(Assert.IsAssignableFrom<System.Collections.IEnumerable>(list.Properties["links"]).Cast<object>()));
-        Assert.Equal("LinkListLink", link["contentType"]);
-        Assert.NotNull(link["properties"]);
+        Assert.Equal("downloads", list.Container);
+        var listKey = $"cms{_cms.Created.IndexOf(list) + 1}";
+
+        // A folder named after the list, next to it, holds the link as a block of its own.
+        var folder = Assert.Single(_cms.Created, c => c.ContentType == "SysContentFolder");
+        Assert.Equal("Software", folder.DisplayName);
+        Assert.Equal("downloads", folder.Container);
+        Assert.True(folder.IsFolder);
+        var folderKey = $"cms{_cms.Created.IndexOf(folder) + 1}";
+        var link = Assert.Single(_cms.Created, c => c.ContentType == "LinkListLink");
+        Assert.Equal(folderKey, link.Container);
+        Assert.Equal("Driver", link.DisplayName);
+        Assert.NotNull(link.Properties["link"]);
+        var linkKey = $"cms{_cms.Created.IndexOf(link) + 1}";
+
+        // The list is saved first (the link does not exist yet) and gets the reference in Pass C.
+        var patched = Assert.Single(_cms.Updated, u => u.Key == listKey);
+        var entry = Assert.IsAssignableFrom<IReadOnlyDictionary<string, object?>>(
+            Assert.Single(Assert.IsAssignableFrom<System.Collections.IEnumerable>(patched.Properties["links"]).Cast<object>()));
+        Assert.Equal($"cms://content/{linkKey}", entry["reference"]);
+        Assert.Equal(["reference"], entry.Keys);
+        Assert.Contains(r.Items, i => i.TemplateName == "Link" && i.Status == MigrationItemStatus.Created);
+    }
+
+    [Fact]
+    public async Task Second_run_reuses_the_folder_and_the_link_blocks()
+    {
+        _cms.ListCreatedChildren = true;
+        await RunListAsync("LinkListLink");
+        var createdFirst = _cms.Created.Count;
+        _cms.Updated.Clear();
+
+        var r = await new MigrationEngine(_sitecore, _cms).RunAsync(new MigrationOptions
+        {
+            Sitecore = new SitecoreConnectionSettings(),
+            Optimizely = new OptimizelyConnectionSettings(),
+            Paths = new PathSettings { SitecoreSourcePath = Root + "/Software", OptimizelyTargetContainerKey = "downloads" },
+            Mapping = MappingLoader.LoadFromFile(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Config", "mappings", "content-types.json"))),
+            IdMapDatabasePath = _dbPath,
+            DryRun = false,
+            OverwriteExisting = true
+        });
+
+        Assert.DoesNotContain(r.Items, i => i.Status == MigrationItemStatus.Failed);
+        Assert.Equal(createdFirst, _cms.Created.Count); // the folder and the link block are reused
+        var list = _cms.Updated.First(u => u.Properties.ContainsKey("links"));
+        var entry = Assert.IsAssignableFrom<IReadOnlyDictionary<string, object?>>(
+            Assert.Single(Assert.IsAssignableFrom<System.Collections.IEnumerable>(list.Properties["links"]).Cast<object>()));
+        Assert.StartsWith("cms://content/", (string)entry["reference"]!);
     }
 
     [Fact]
