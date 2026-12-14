@@ -303,12 +303,7 @@ public sealed class SitecoreItemServiceClient : ISitecoreClient
             foreach (var child in children)
             {
                 results.Add(child);
-                // Descend into containers; skip walking under product-like leaves that already have
-                // a concrete commerce template (their configurator children are usually unmapped).
-                var looksLikeLeafProduct = child.TemplateName.Contains("Product", StringComparison.OrdinalIgnoreCase)
-                    && !child.TemplateName.Contains("Folder", StringComparison.OrdinalIgnoreCase)
-                    && !child.TemplateName.Contains("Category", StringComparison.OrdinalIgnoreCase);
-                if (!looksLikeLeafProduct)
+                if (WalkChildrenOf(child.TemplateName))
                     queue.Enqueue(child);
             }
 
@@ -318,6 +313,21 @@ public sealed class SitecoreItemServiceClient : ISitecoreClient
 
         progress?.Report($"Subtree complete: {results.Count} item(s).");
         return results;
+    }
+
+    /// <summary>
+    /// Whether the subtree walk goes below an item. Commerce product items (SitecoreProduct, mvp_SitecoreProduct…)
+    /// are leaves: their configurator children are usually unmapped. Product pages ("Mvp Product Page") are walked,
+    /// because their components are in their Data folder.
+    /// </summary>
+    public static bool WalkChildrenOf(string? templateName)
+    {
+        var name = templateName ?? "";
+        var leafProduct = name.Contains("Product", StringComparison.OrdinalIgnoreCase)
+            && !name.Contains("Folder", StringComparison.OrdinalIgnoreCase)
+            && !name.Contains("Category", StringComparison.OrdinalIgnoreCase)
+            && !name.Contains("Page", StringComparison.OrdinalIgnoreCase);
+        return !leafProduct;
     }
 
     public async Task<SitecoreMediaBinary?> DownloadMediaAsync(Guid mediaItemId, CancellationToken cancellationToken = default)
