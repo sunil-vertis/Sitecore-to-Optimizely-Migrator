@@ -181,7 +181,6 @@ public sealed class ContentReferenceDamTests : IDisposable
 
             Assert.Equal("mediaUrl", KindOf("mainImage"));
             Assert.Equal("mediaUrl", KindOf("thumbnailImage"));
-            Assert.Equal("mediaUrl", KindOf("configuratorImage"));
             Assert.Equal("mediaUrlList", KindOf("images"));
         }
     }

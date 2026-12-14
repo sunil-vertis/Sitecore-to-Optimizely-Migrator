@@ -119,4 +119,10 @@ public sealed class FieldMapping
     [JsonPropertyName("siteRoot")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? SiteRoot { get; set; }
+
+    /// <summary>link only: a Sitecore text field whose value becomes the link text (e.g. "Button Text"),
+    /// used when the link itself has no text.</summary>
+    [JsonPropertyName("linkTextFrom")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LinkTextFrom { get; set; }
 }

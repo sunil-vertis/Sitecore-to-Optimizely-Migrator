@@ -190,7 +190,19 @@ public sealed class MigrationEngine
 
         // Pass B: structure + fields (non-reference first is handled by transformers resolving missing keys as null)
         var contentItems = ordered.Where(i => !mediaItems.Contains(i)).ToList();
-        await FindInlineDatasourcesAsync(contentItems, index, cancellationToken);
+        _pageFolders.Clear();
+        _pageFolderPaths.Clear();
+        _pageFolderKeys.Clear();
+        if (options.Paths.DataBlocksInPageFolders)
+        {
+            // Only the data-folder blocks are migrated, as shared blocks, so none of them is placed inline on a page.
+            _inlineDatasources.Clear();
+            await PreparePageFoldersAsync(contentItems, index, options, cancellationToken);
+        }
+        else
+        {
+            await FindInlineDatasourcesAsync(contentItems, index, cancellationToken);
+        }
         Report($"Pass B — content ({contentItems.Count} item(s))...");
         // When an item fails or is skipped without an Optimizely item, its children are skipped too
         // (they would otherwise land in the wrong place). The Sitecore path item itself is exempt, so an
@@ -202,8 +214,36 @@ public sealed class MigrationEngine
             cancellationToken.ThrowIfCancellationRequested();
             var blockedBy = notMigrated.FirstOrDefault(p => item.Path.StartsWith(p.Path + "/", StringComparison.OrdinalIgnoreCase));
             MigrationItemResult itemResult;
+            var migratePage = options.Paths.DataBlocksInPageFolders && PageFolderOf(item) is null
+                && IsPageForPageFolderMode(item, index, options, sourceRootPath);
+            var pageParent = migratePage ? ParentPath(item.Path) : null;
+            if (migratePage && pageParent is not null && string.IsNullOrEmpty(idMap.GetOptimizelyKeyByPath(pageParent)))
+            {
+                itemResult = new MigrationItemResult
+                {
+                    SitecoreId = item.Id,
+                    SitecorePath = item.Path,
+                    TemplateName = item.TemplateName,
+                    OptimizelyContentType = index.Find(item)?.OptimizelyContentType,
+                    Status = MigrationItemStatus.Skipped,
+                    Message = $"Skipped {item.Path}: its parent page {pageParent} is not in the CMS, so the page has nowhere to go."
+                };
+            }
+            else if (options.Paths.DataBlocksInPageFolders && PageFolderOf(item) is null && !migratePage)
+            {
+                // Pages, bucket folders and the data folders themselves only give the folder names.
+                itemResult = new MigrationItemResult
+                {
+                    SitecoreId = item.Id,
+                    SitecorePath = item.Path,
+                    TemplateName = item.TemplateName,
+                    OptimizelyContentType = index.Find(item)?.OptimizelyContentType,
+                    Status = MigrationItemStatus.Skipped,
+                    Message = $"Skipped {item.Path}: with 'Data blocks into page folders' only the blocks in the pages' data folders are migrated."
+                };
+            }
             // Datasources used on a page keep their "Placed inline" result.
-            if (blockedBy.Path is not null && !_inlineDatasources.ContainsKey(item.Path))
+            else if (blockedBy.Path is not null && !_inlineDatasources.ContainsKey(item.Path))
             {
                 itemResult = new MigrationItemResult
                 {
@@ -222,7 +262,9 @@ public sealed class MigrationEngine
                 // An unmapped data folder (Page Data, …) only groups a page's components: its children
                 // still go under the page, as before.
                 var isUnmappedDataFolder = index.Find(item) is null && IsDataFolder(item);
-                if (!isRoot && !isUnmappedDataFolder
+                // In page-folder mode the blocks do not sit under their page, so a page that is not migrated
+                // does not hold them back.
+                if (!isRoot && !isUnmappedDataFolder && !options.Paths.DataBlocksInPageFolders
                     && itemResult.Status is MigrationItemStatus.Failed or MigrationItemStatus.Skipped
                     && string.IsNullOrEmpty(idMap.GetOptimizelyKey(item.Id)))
                 {
@@ -251,6 +293,11 @@ public sealed class MigrationEngine
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (options.DryRun)
+                continue;
+
+            // Pages are not touched with 'Data blocks into page folders'.
+            if (options.Paths.DataBlocksInPageFolders && PageFolderOf(item) is null
+                && !IsPageForPageFolderMode(item, index, options, sourceRootPath))
                 continue;
 
             var existing = idMap.Get(item.Id);
@@ -1092,6 +1139,9 @@ public sealed class MigrationEngine
                     : $"Dry-run: {item.Path} → {typeMap.OptimizelyContentType}. {coverageWarning}") + layoutNote
                     + (sharedListParent is null ? ""
                         : $" Shared block in folder '{NameOf(sharedListParent)}', added to the list of {sharedListParent.Path}.")
+                    + (sharedListParent is null && PageFolderOf(item) is { } pageFolder
+                        && _pageFolderPaths.TryGetValue(pageFolder, out var folderPath)
+                        ? $" Shared block in folder '{folderPath}'." : "")
             };
         }
 
@@ -1153,11 +1203,40 @@ public sealed class MigrationEngine
                 : typeMap.TargetContainerKey.Trim());
             var notes = new List<string>();
 
+            // The block is tracked somewhere else, but the folder it belongs in already has an untracked block of
+            // the same type and name (made by hand or by a run on another machine): use that one instead of moving
+            // a second copy in next to it.
+            if (!string.IsNullOrEmpty(existingKey) && !string.IsNullOrEmpty(containerKey)
+                && !string.Equals(typeMap.CreateAs, "page", StringComparison.OrdinalIgnoreCase))
+            {
+                var twin = await FindExistingInContainerAsync(item, typeMap, byId, index, idMap, options, cancellationToken, containerKey);
+                if (twin is not null && !string.Equals(twin, existingKey, StringComparison.OrdinalIgnoreCase))
+                {
+                    var currentContainer = await _optimizely.GetContainerAsync(existingKey, cancellationToken);
+                    if (string.Equals(currentContainer, containerKey, StringComparison.OrdinalIgnoreCase))
+                        notes.Add($"Duplicate: another {typeMap.OptimizelyContentType} '{twin}' with this name is in the same folder and is not tracked; delete the one you do not want.");
+                    else
+                    {
+                        notes.Add($"Used the {typeMap.OptimizelyContentType} already in {containerKey} ({twin}) instead of moving {existingKey} there; {existingKey} is no longer used by the migrator, delete it after re-running the pages that use it.");
+                        existingKey = twin;
+                        idMap.Upsert(new IdMapEntry
+                        {
+                            SitecoreItemId = item.Id,
+                            OptimizelyKey = twin,
+                            ContentType = typeMap.OptimizelyContentType,
+                            SourcePath = item.Path,
+                            TargetPath = options.Paths.OptimizelyTargetPathLabel,
+                            UpdatedAt = DateTimeOffset.UtcNow
+                        });
+                    }
+                }
+            }
+
             // Moved in Sitecore (or migrated under another parent earlier): put it under the right parent,
             // also when the item itself is not updated (folders, or overwrite off).
             if (!string.IsNullOrEmpty(existingKey))
                 await MoveUnderParentIfNeededAsync(item, existingKey, containerKey, idMap, notes, cancellationToken,
-                    alwaysMove: sharedFolderKey is not null);
+                    alwaysMove: sharedFolderKey is not null || PageFolderOf(item) is not null);
             if (sharedListParent is not null)
                 notes.Add($"In folder '{NameOf(sharedListParent)}', in the list of {sharedListParent.Path}.");
 
@@ -1443,6 +1522,35 @@ public sealed class MigrationEngine
             var value = await transformer.TransformAsync(fieldValue, ctx, cancellationToken);
             value = WithoutDamReferencesInContentReference(fieldMap, value, notes);
             value = DamLinksAsMedia(value);
+            // Link text kept in a separate Sitecore field (e.g. "Button Text" next to "Button Link").
+            if (!string.IsNullOrWhiteSpace(fieldMap.LinkTextFrom) && value is Dictionary<string, object?> linkValue
+                && (!linkValue.TryGetValue("text", out var existingText) || string.IsNullOrWhiteSpace(existingText as string))
+                && item.Fields.FirstOrDefault(kv => string.Equals(kv.Key, fieldMap.LinkTextFrom, StringComparison.OrdinalIgnoreCase)).Value is { } textField
+                && !string.IsNullOrWhiteSpace(textField.Value))
+                linkValue["text"] = textField.Value.Trim();
+            // A list of images in a content area (e.g. LogoCarousel.images): each image is sent as { "reference": … }.
+            // The CMS refuses DAM assets in a content area ("External content source cannot be used in a content area").
+            if (string.Equals(fieldMap.Kind, "mediaContentArea", StringComparison.OrdinalIgnoreCase) && value is IEnumerable<string> images)
+            {
+                var all = images.ToList();
+                var kept = all.Where(r => !IsDamContentReference(r)).ToList();
+                if (kept.Count < all.Count)
+                    notes?.Add($"Left out {all.Count - kept.Count} DAM image(s) from '{fieldMap.Optimizely}': the CMS does not allow DAM assets in a content area (change the property to a Content Reference list to keep them).");
+                value = kept.Count == 0 ? null : kept.Select(r => (object)new Dictionary<string, object?> { ["reference"] = r }).ToList();
+            }
+            // Dropdown: use the CMS option that matches the Sitecore value (#ffffff = #fff, case ignored); leave it
+            // out when the CMS has no such option, instead of failing the whole item.
+            if (string.Equals(fieldMap.Kind, "dropdown", StringComparison.OrdinalIgnoreCase) && value is string choice)
+            {
+                var schema = await CmsSchemaAsync(typeMap.OptimizelyContentType, cancellationToken);
+                if (schema is not null && schema.Properties.TryGetValue(fieldMap.Optimizely, out var prop) && prop.Choices.Count > 0)
+                {
+                    var match = MatchChoice(choice, prop.Choices);
+                    if (match is null)
+                        notes?.Add($"{fieldMap.Optimizely}: '{choice}' is not one of the CMS options, so it was left empty.");
+                    value = match;
+                }
+            }
             if (value is not null)
                 properties[fieldMap.Optimizely] = value;
         }
@@ -1669,6 +1777,175 @@ public sealed class MigrationEngine
         return folderKey;
     }
 
+    /// <summary>'Data blocks into page folders': data folder path → its page's Shared Blocks folder key ("" in a dry run).</summary>
+    private readonly Dictionary<string, string> _pageFolders = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Data folder path → the folder path shown in results, e.g. "2016/01/20/Westpac".</summary>
+    private readonly Dictionary<string, string> _pageFolderPaths = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Folder chain below the container ("2016/01/20/Westpac") → its CMS key, for this run.</summary>
+    private readonly Dictionary<string, string> _pageFolderKeys = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>A page's own data folder: named "Data", or a template named "Data" / "… Data" (e.g. Page Data).</summary>
+    internal static bool IsPageDataFolder(SitecoreItemDto item) =>
+        string.Equals(item.Name, "Data", StringComparison.OrdinalIgnoreCase)
+        || Regex.IsMatch(item.TemplateName ?? "", @"(^|\s)Data$", RegexOptions.IgnoreCase);
+
+    /// <summary>The page data folder this item is inside (not the folder itself), or null.</summary>
+    /// <summary>
+    /// With 'Data blocks into page folders' and 'Also migrate the pages': a page (or bucket page) below the Sitecore
+    /// path item. The path item itself and the data folders are not pages.
+    /// </summary>
+    private static bool IsPageForPageFolderMode(SitecoreItemDto item, MappingIndex index, MigrationOptions options, string sourceRootPath) =>
+        options.Paths.AlsoMigratePages
+        && !string.Equals(item.Path.TrimEnd('/'), sourceRootPath, StringComparison.OrdinalIgnoreCase)
+        && !IsPageDataFolder(item) && !IsDataFolder(item)
+        && string.Equals(index.Find(item)?.CreateAs, "page", StringComparison.OrdinalIgnoreCase);
+
+    private static string? ParentPath(string path)
+    {
+        var slash = path.TrimEnd('/').LastIndexOf('/');
+        return slash > 0 ? path[..slash] : null;
+    }
+
+    private string? PageFolderOf(SitecoreItemDto item)
+    {
+        string? best = null;
+        foreach (var folder in _pageFolders.Keys)
+        {
+            if (item.Path.StartsWith(folder + "/", StringComparison.OrdinalIgnoreCase) && (best is null || folder.Length < best.Length))
+                best = folder;
+        }
+        return best;
+    }
+
+    /// <summary>
+    /// The folder names for a page's data folder: the display names of the items from below the Sitecore path item
+    /// down to the page, e.g. ["2016", "01", "20", "Westpac"]. Empty when the page is the Sitecore path item.
+    /// </summary>
+    public static IReadOnlyList<string> PageFolderNames(string dataFolderPath, string sourceRootPath, IReadOnlyDictionary<string, SitecoreItemDto> byPath)
+    {
+        var root = sourceRootPath.TrimEnd('/');
+        var slash = dataFolderPath.TrimEnd('/').LastIndexOf('/');
+        var page = slash > 0 ? dataFolderPath[..slash] : dataFolderPath;
+        if (!page.StartsWith(root + "/", StringComparison.OrdinalIgnoreCase))
+            return [];
+
+        var names = new List<string>();
+        var path = root;
+        foreach (var segment in page[(root.Length + 1)..].Split('/', StringSplitOptions.RemoveEmptyEntries))
+        {
+            path += "/" + segment;
+            var name = byPath.TryGetValue(path, out var it) && !string.IsNullOrWhiteSpace(it.DisplayName) ? it.DisplayName : segment;
+            names.Add(System.Net.WebUtility.HtmlDecode(name).Trim());
+        }
+        return names;
+    }
+
+    /// <summary>
+    /// 'Data blocks into page folders': finds each page's data folder under the Sitecore path and makes (or finds)
+    /// the folder chain for it under the container. Folders that already exist with the same name are reused.
+    /// </summary>
+    private async Task PreparePageFoldersAsync(
+        IReadOnlyList<SitecoreItemDto> items,
+        MappingIndex index,
+        MigrationOptions options,
+        CancellationToken cancellationToken)
+    {
+        var root = options.Paths.SitecoreSourcePath.TrimEnd('/');
+        var container = options.Paths.OptimizelyTargetContainerKey.Trim();
+        var byPath = new Dictionary<string, SitecoreItemDto>(StringComparer.OrdinalIgnoreCase);
+        foreach (var it in items)
+            byPath.TryAdd(it.Path.TrimEnd('/'), it);
+
+        // Only a page's own data folder counts, not the folders inside it.
+        var dataFolders = items
+            .Where(i => index.Find(i) is null && IsPageDataFolder(i))
+            .OrderBy(i => i.Path.Length)
+            .ToList();
+        var topMost = new List<SitecoreItemDto>();
+        foreach (var folder in dataFolders)
+        {
+            if (!topMost.Any(t => folder.Path.StartsWith(t.Path + "/", StringComparison.OrdinalIgnoreCase)))
+                topMost.Add(folder);
+        }
+
+        if (topMost.Count == 0)
+        {
+            Report($"'Data blocks into page folders': no page data folder (\"Data\" / \"Page Data\") under {root}; nothing to migrate.");
+            return;
+        }
+
+        Report($"'Data blocks into page folders': {topMost.Count} page data folder(s) under {root}.");
+        foreach (var folder in topMost)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var names = PageFolderNames(folder.Path, root, byPath);
+            var shown = names.Count == 0 ? "(the container itself)" : string.Join("/", names);
+            _pageFolderPaths[folder.Path] = shown;
+            if (options.DryRun)
+            {
+                _pageFolders[folder.Path] = "";
+                Report($"Dry-run: blocks of {folder.Path} would go into folder {shown}.");
+                continue;
+            }
+
+            var key = await EnsureFolderPathAsync(container, names, options, cancellationToken);
+            _pageFolders[folder.Path] = key;
+            Report($"Blocks of {folder.Path} → folder {shown} ({key}).");
+        }
+    }
+
+    /// <summary>The folder at <paramref name="names"/> below <paramref name="container"/>, made where missing.</summary>
+    private async Task<string> EnsureFolderPathAsync(
+        string container, IReadOnlyList<string> names, MigrationOptions options, CancellationToken cancellationToken)
+    {
+        var current = container;
+        var walked = "";
+        foreach (var name in names)
+        {
+            walked = walked.Length == 0 ? name : walked + "/" + name;
+            if (_pageFolderKeys.TryGetValue(walked, out var known))
+            {
+                current = known;
+                continue;
+            }
+
+            if (!_containerChildren.TryGetValue(current, out var children))
+            {
+                children = await _optimizely.GetChildrenAsync(current, options.Optimizely.Locale, cancellationToken);
+                _containerChildren[current] = children;
+            }
+
+            var existing = children
+                .Where(c => c.ContentType?.Contains("Folder", StringComparison.OrdinalIgnoreCase) == true)
+                .FirstOrDefault(c => string.Equals(System.Net.WebUtility.HtmlDecode(c.DisplayName ?? "").Trim(), name, StringComparison.OrdinalIgnoreCase));
+            string key;
+            if (existing is not null)
+            {
+                key = existing.Key;
+            }
+            else
+            {
+                var created = await _optimizely.CreateContentAsync(new OptimizelyCreateContentRequest
+                {
+                    ContentType = "SysContentFolder",
+                    Container = current,
+                    DisplayName = name,
+                    Locale = options.Optimizely.Locale,
+                    IsFolder = true
+                }, cancellationToken);
+                key = created.Key;
+                _containerChildren.Remove(current);
+                Report($"Created folder '{name}' in {current} → {key}");
+            }
+
+            _pageFolderKeys[walked] = key;
+            current = key;
+        }
+        return current;
+    }
+
     /// <summary>The mapped parent whose child-list property holds this item, if any.</summary>
     private static SitecoreItemDto? ListParentOf(SitecoreItemDto item, IReadOnlyDictionary<Guid, SitecoreItemDto> byId, MappingIndex index)
     {
@@ -1681,7 +1958,7 @@ public sealed class MigrationEngine
     }
 
     private static readonly HashSet<string> ContentReferenceKinds =
-        new(StringComparer.OrdinalIgnoreCase) { "media", "mediaList", "contentReference", "contentReferenceList" };
+        new(StringComparer.OrdinalIgnoreCase) { "media", "mediaList", "mediaContentArea", "contentReference", "contentReferenceList" };
 
     /// <summary>
     /// A DAM image in a Content Reference property is written as cms://content/DamImageSource/{id}.
@@ -1724,6 +2001,26 @@ public sealed class MigrationEngine
     {
         link["url"] = url;
         return link;
+    }
+
+    internal static bool IsDamContentReference(string? reference) =>
+        reference is not null && (ContentReferenceFormat.IsDamReference(reference) || reference.StartsWith("cms://content/Dam", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The CMS dropdown option for a Sitecore value: exact, then ignoring case, then as a colour (#ffffff = #fff).</summary>
+    public static string? MatchChoice(string value, IReadOnlyList<string> choices)
+    {
+        var v = value.Trim();
+        return choices.FirstOrDefault(c => c == v)
+            ?? choices.FirstOrDefault(c => string.Equals(c, v, StringComparison.OrdinalIgnoreCase))
+            ?? (HexColour(v) is { } hex ? choices.FirstOrDefault(c => HexColour(c) == hex) : null);
+
+        static string? HexColour(string s)
+        {
+            var m = Regex.Match(s.Trim(), "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$");
+            if (!m.Success) return null;
+            var h = m.Groups[1].Value.ToLowerInvariant();
+            return h.Length == 3 ? string.Concat(h.Select(ch => $"{ch}{ch}")) : h;
+        }
     }
 
     private static List<string> RewriteContentReference(FieldMapping fieldMap, IEnumerable<string> values, List<string>? notes)
@@ -2036,7 +2333,7 @@ public sealed class MigrationEngine
         return field is null ? null : (string.IsNullOrEmpty(field.RawValue) ? field.Value : field.RawValue);
     }
 
-    private static string ResolveContainerKey(
+    private string ResolveContainerKey(
         SitecoreItemDto item,
         IReadOnlyDictionary<Guid, SitecoreItemDto> byId,
         IdMapStore idMap,
@@ -2051,6 +2348,9 @@ public sealed class MigrationEngine
 
         foreach (var parent in candidates)
         {
+            // 'Data blocks into page folders': the page's data folder stands for its Shared Blocks folder.
+            if (_pageFolders.TryGetValue(parent.Path, out var pageFolderKey) && !string.IsNullOrEmpty(pageFolderKey))
+                return pageFolderKey;
             // Blocks cannot hold child items: skip ancestors migrated as components.
             if (string.Equals(index.Find(parent)?.CreateAs, "component", StringComparison.OrdinalIgnoreCase))
                 continue;
@@ -2319,6 +2619,26 @@ public sealed class MigrationEngine
                 _log.Warning("CMS type has no property {Property} for {Path}; saving without it", undefinedName, path);
                 notes?.Add($"Left out '{undefinedName}': the CMS content type does not have this property (update the mapping or the CMS type).");
             }
+            catch (Exception ex) when (attempt < 3 + DamIndexTries && StaleReferenceProperty(ex.Message, properties) is { } staleProperty)
+            {
+                // "The 'Button' property references content that no longer exists": usually a DAM file (PDF) linked
+                // a few seconds after it was uploaded. Wait for the CMS to know it, then leave the link out.
+                if (waits < DamIndexTries && ContainsDamReference(properties[staleProperty]))
+                {
+                    waits++;
+                    _log.Information("CMS does not know the DAM file in {Property} for {Path} yet; waiting {Seconds}s ({Try}/{Tries})",
+                        staleProperty, path, DamIndexWait.TotalSeconds, waits, DamIndexTries);
+                    if (DamIndexWait > TimeSpan.Zero)
+                        await Task.Delay(DamIndexWait, cancellationToken);
+                    continue;
+                }
+
+                properties.Remove(staleProperty);
+                _log.Warning("CMS rejected the reference in {Property} for {Path}; saving without it", staleProperty, path);
+                notes?.Add(waits > 0
+                    ? $"Left out '{staleProperty}': the CMS still did not have the linked file after {waits} wait(s) of {DamIndexWait.TotalSeconds:0}s (re-run to fill it)."
+                    : $"Left out '{staleProperty}': it links to content the CMS does not have.");
+            }
             catch (Exception ex) when (attempt < 3 + DamIndexTries && MissingReferences(ex.Message) is { Count: > 0 } missing)
             {
                 // A DAM image uploaded a few seconds ago is not known to the CMS until it is indexed:
@@ -2375,6 +2695,33 @@ public sealed class MigrationEngine
         }
         return true;
     }
+
+    private static readonly Regex StaleReferencePattern =
+        new(@"property references content that no longer exists", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex ErrorFieldPattern =
+        new(@"""field""\s*:\s*""(?:initialVersion\.)?properties\.([A-Za-z0-9_]+)""", RegexOptions.Compiled);
+
+    /// <summary>The property named in a "references content that no longer exists" error, when we sent it.</summary>
+    public static string? StaleReferenceProperty(string? message, IDictionary<string, object?> properties)
+    {
+        if (string.IsNullOrEmpty(message) || !StaleReferencePattern.IsMatch(message))
+            return null;
+        foreach (Match m in ErrorFieldPattern.Matches(message))
+        {
+            var name = properties.Keys.FirstOrDefault(k => string.Equals(k, m.Groups[1].Value, StringComparison.OrdinalIgnoreCase));
+            if (name is not null)
+                return name;
+        }
+        return null;
+    }
+
+    private static bool ContainsDamReference(object? value) => value switch
+    {
+        string s => s.Contains("cms://content/Dam", StringComparison.OrdinalIgnoreCase) || s.StartsWith("graph://cmp", StringComparison.OrdinalIgnoreCase),
+        IDictionary<string, object?> d => d.Values.Any(ContainsDamReference),
+        System.Collections.IEnumerable e => e.Cast<object?>().Any(ContainsDamReference),
+        _ => false
+    };
 
     internal static HashSet<string> MissingReferences(string? message)
     {

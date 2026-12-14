@@ -271,7 +271,10 @@ public sealed class OptimizelyCmsClient : IOptimizelyClient
                 {
                     Type = type,
                     AllowedTypes = allowed,
-                    ItemType = type == "array" && holder.TryGetProperty("type", out var it) ? it.GetString() : null
+                    ItemType = type == "array" && holder.TryGetProperty("type", out var it) ? it.GetString() : null,
+                    Choices = p.Value.TryGetProperty("enum", out var en) && en.ValueKind == JsonValueKind.Array
+                        ? en.EnumerateArray().Select(e => e.ValueKind == JsonValueKind.Object && e.TryGetProperty("value", out var ev) ? ev.ToString() : e.ToString()).ToList()
+                        : []
                 };
             }
         }
