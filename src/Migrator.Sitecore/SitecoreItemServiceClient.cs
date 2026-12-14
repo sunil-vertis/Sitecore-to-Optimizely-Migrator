@@ -281,7 +281,25 @@ public sealed class SitecoreItemServiceClient : ISitecoreClient
             cancellationToken.ThrowIfCancellationRequested();
             var current = queue.Dequeue();
             progress?.Report($"Listing children of '{current.Name}' ({results.Count} loaded, {queue.Count} queued)...");
-            var children = await GetChildrenAsync(current.Id, cancellationToken);
+            IReadOnlyList<SitecoreItemDto> children;
+            try
+            {
+                children = await GetChildrenAsync(current.Id, cancellationToken);
+            }
+            catch (HttpRequestException ex) when (!ReferenceEquals(current, root))
+            {
+                // One broken item should not stop the whole walk: report it and go on with the rest.
+                progress?.Report($"WARNING Sitecore could not list the children of {current.Path} ({ex.StatusCode?.ToString() ?? ex.Message}); its sub-items are left out.");
+                continue;
+            }
+            catch (HttpRequestException ex)
+            {
+                throw new HttpRequestException(
+                    $"Sitecore could not list the children of {current.Path} ({ex.StatusCode?.ToString() ?? ex.Message}). " +
+                    "One of its child items breaks the Sitecore item API; migrate its sub-folders one at a time instead.",
+                    ex, ex.StatusCode);
+            }
+
             foreach (var child in children)
             {
                 results.Add(child);

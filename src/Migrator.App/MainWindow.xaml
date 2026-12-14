@@ -207,6 +207,14 @@
                           Content="First level children"
                           ToolTip="When checked, only the direct children of the Sitecore path item are migrated: not the item itself and not deeper descendants."
                           Checked="FirstLevelChildrenCheck_Checked" Margin="16,0,0,0" />
+                <CheckBox x:Name="DataBlocksInPageFoldersCheck"
+                          Content="Data blocks into page folders"
+                          ToolTip="Migrates only the blocks in the pages' Data folders, as shared blocks. Under the container, a folder chain is made that follows the Sitecore path below the Sitecore path item (e.g. Customer stories / 2016 / 01 / 20 / Westpac), reusing folders that already exist, and each page's blocks go into its folder. Pages and bucket folders are not created or updated. Give the Shared Blocks folder that matches the Sitecore path item as the container; leave 'Container is this page' unticked."
+                          Margin="16,0,0,0" />
+                <CheckBox x:Name="AlsoMigratePagesCheck"
+                          Content="Also migrate the pages"
+                          ToolTip="With 'Data blocks into page folders': also creates or updates the pages and bucket pages below the Sitecore path item, under their Sitecore parent page (which must already be in the CMS). The pages use the shared blocks in the folders; the blocks are not moved. The Sitecore path item itself is not changed."
+                          Margin="16,0,0,0" />
               </StackPanel>
 
               <TextBlock Grid.Row="2" Grid.Column="0" Text="Opti container key" VerticalAlignment="Center" />

@@ -56,6 +56,8 @@ public sealed class OptimizelyPropertySchema
     /// <summary>For an array: the type of its items ("content" = any block with its own contentType,
     /// "component" = one fixed block type).</summary>
     public string? ItemType { get; init; }
+    /// <summary>Dropdown (selectOne) options of the property; empty when it is not a dropdown.</summary>
+    public List<string> Choices { get; init; } = [];
 }
 
 public interface IOptimizelyClient

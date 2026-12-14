@@ -231,12 +231,30 @@ public sealed class RecordingCms : IOptimizelyClient
     /// <summary>When true, GetChildrenAsync lists what was created in a container (like the real CMS).</summary>
     public bool ListCreatedChildren { get; set; }
 
+    /// <summary>Items that already exist in a container before the run (container key → items).</summary>
+    public Dictionary<string, List<OptimizelyChildItem>> ExistingChildren { get; } = new();
+
     public Task<IReadOnlyList<OptimizelyChildItem>> GetChildrenAsync(string containerKey, string locale, CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<OptimizelyChildItem>>(!ListCreatedChildren ? [] : Created
-            .Select((c, i) => (c, key: $"cms{i + 1}"))
-            .Where(x => x.c.Container == containerKey)
-            .Select(x => new OptimizelyChildItem { Key = x.key, ContentType = x.c.ContentType, DisplayName = x.c.DisplayName })
+        Task.FromResult<IReadOnlyList<OptimizelyChildItem>>((ExistingChildren.TryGetValue(containerKey, out var existing) ? existing : [])
+            .Concat(!ListCreatedChildren ? [] : Created
+                .Select((c, i) => (c, key: $"cms{i + 1}"))
+                .Where(x => x.c.Container == containerKey)
+                .Select(x => new OptimizelyChildItem { Key = x.key, ContentType = x.c.ContentType, DisplayName = x.c.DisplayName }))
             .ToList());
+
+    /// <summary>Parent of existing items (key → container key), and the moves the migrator made.</summary>
+    public Dictionary<string, string> Containers { get; } = new();
+    public List<(string Key, string Container)> Moves { get; } = [];
+
+    public Task<string?> GetContainerAsync(string contentKey, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Containers.TryGetValue(contentKey, out var c) ? c : null);
+
+    public Task MoveAsync(string contentKey, string containerKey, CancellationToken cancellationToken = default)
+    {
+        Moves.Add((contentKey, containerKey));
+        Containers[contentKey] = containerKey;
+        return Task.CompletedTask;
+    }
 
     public List<(string Key, Dictionary<string, object?> Properties)> Updated { get; } = [];
 

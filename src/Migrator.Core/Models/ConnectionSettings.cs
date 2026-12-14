@@ -113,6 +113,21 @@ public sealed class PathSettings
     /// Ignored when <see cref="SingleItemOnly"/> or <see cref="FirstLevelChildrenOnly"/> is set.
     /// </summary>
     public bool SourceIsContainer { get; set; }
+
+    /// <summary>
+    /// When true, only the blocks in the pages' data folders ("Data", "Page Data") are migrated, as shared blocks:
+    /// each page's blocks go into a folder chain under the container that follows the Sitecore path below the
+    /// Sitecore path item (for example Customer stories → 2016 → 01 → 20 → Westpac). Folders that already exist
+    /// with the same name are reused. Pages and bucket folders are not created or updated; blocks already in the
+    /// CMS are moved into their page's folder.
+    /// </summary>
+    public bool DataBlocksInPageFolders { get; set; }
+
+    /// <summary>
+    /// With DataBlocksInPageFolders: the pages (and bucket pages) below the Sitecore path item are migrated too,
+    /// under their Sitecore parent page, and reference the shared blocks in the folders.
+    /// </summary>
+    public bool AlsoMigratePages { get; set; }
 }
 
 /// <summary>

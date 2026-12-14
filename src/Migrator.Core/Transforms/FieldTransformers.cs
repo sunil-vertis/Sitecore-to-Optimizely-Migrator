@@ -828,6 +828,7 @@ public static class FieldTransformerRegistry
             ["contentArea"] = new ContentAreaTransformer(),
             ["media"] = new MediaTransformer(),
             ["mediaList"] = new MediaListTransformer(),
+            ["mediaContentArea"] = new MediaListTransformer("mediaContentArea"),
             ["mediaUrl"] = new MediaTransformer("mediaUrl"),
             ["mediaUrlList"] = new MediaListTransformer("mediaUrlList"),
             ["dropdown"] = new DropdownTransformer(),
