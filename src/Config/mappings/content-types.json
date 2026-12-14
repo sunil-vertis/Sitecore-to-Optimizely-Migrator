@@ -2536,11 +2536,6 @@
           "kind": "string"
         },
         {
-          "sitecore": "Category",
-          "optimizely": "category",
-          "kind": "contentReference"
-        },
-        {
           "sitecore": "Thumbnail",
           "optimizely": "thumbnail",
           "kind": "link"
@@ -2713,11 +2708,6 @@
         {
           "sitecore": "TwitterCardType",
           "optimizely": "twitterCardType",
-          "kind": "contentReference"
-        },
-        {
-          "sitecore": "Catalog Category",
-          "optimizely": "catalogCategory",
           "kind": "contentReference"
         },
         {
