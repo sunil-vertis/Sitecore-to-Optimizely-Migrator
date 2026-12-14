@@ -84,7 +84,35 @@
         "Product Launch Date",
         "RequestQuoteText",
         "Source Id",
-        "SyncSourceId"
+        "SyncSourceId",
+        "Begin Time Japan",
+        "BriefingPapers",
+        "ComparisonFields",
+        "Config_key_point01",
+        "Config_key_point02",
+        "Config_key_point03",
+        "Config_key_point04",
+        "Config_key_point05",
+        "Config_key_point06",
+        "ConfiguratorImage",
+        "Depth",
+        "DetailPageOverride",
+        "DeviceEDPCode",
+        "EnableConfigurator",
+        "Height",
+        "KeyAttributes",
+        "KeySellingPointsField",
+        "PIM ID",
+        "Projection Calculator",
+        "SHB",
+        "SyncData",
+        "SyncRevision",
+        "SyncSetting",
+        "TabFields",
+        "Videos",
+        "Warranty",
+        "Weight",
+        "Width"
       ],
       "fields": [
         {
@@ -2088,21 +2116,6 @@
           "kind": "string"
         },
         {
-          "sitecore": "BriefingPapers",
-          "optimizely": "briefingPapers",
-          "kind": "richText"
-        },
-        {
-          "sitecore": "SHB",
-          "optimizely": "sHB",
-          "kind": "richText"
-        },
-        {
-          "sitecore": "Videos",
-          "optimizely": "videos",
-          "kind": "richText"
-        },
-        {
           "sitecore": "FilterPPCategory",
           "optimizely": "filterPPCategory",
           "kind": "contentArea"
@@ -2126,11 +2139,6 @@
           "sitecore": "FilterProjectionSize",
           "optimizely": "filterProjectionSize",
           "kind": "contentArea"
-        },
-        {
-          "sitecore": "Projection Calculator",
-          "optimizely": "projectionCalculator",
-          "kind": "richText"
         },
         {
           "sitecore": "ModelEDPCode",
@@ -3066,7 +3074,18 @@
         "__Unpublish",
         "__Editors",
         "__Masters",
-        "__Never publish"
+        "__Never publish",
+        "ComparisonFields",
+        "DetailPageOverride",
+        "DeviceEDPCode",
+        "IsSuperseded",
+        "KeyAttributes",
+        "KeySellingPointsField",
+        "Last Sync",
+        "Source Id",
+        "SupersededText",
+        "SyncSourceId",
+        "TabFields"
       ],
       "fields": [
         {
@@ -3093,11 +3112,6 @@
           "sitecore": "ThumbnailImage",
           "optimizely": "thumbnailImage",
           "kind": "media"
-        },        
-        {
-          "sitecore": "SupersededText",
-          "optimizely": "supersededText",
-          "kind": "string"
         },
         {
           "sitecore": "BackToResultsText",
@@ -3203,21 +3217,6 @@
           "sitecore": "ServicePreamble",
           "optimizely": "servicePreamble",
           "kind": "richText"
-        },
-        {
-          "sitecore": "Last Sync",
-          "optimizely": "lastSync",
-          "kind": "dateTime"
-        },
-        {
-          "sitecore": "Source Id",
-          "optimizely": "sourceId",
-          "kind": "string"
-        },
-        {
-          "sitecore": "SyncSourceId",
-          "optimizely": "syncSourceId",
-          "kind": "string"
         }
       ]
     },
@@ -3244,7 +3243,30 @@
         "__Unpublish",
         "__Editors",
         "__Masters",
-        "__Never publish"
+        "__Never publish",
+        "ComparisonFields",
+        "Config_key_point01",
+        "Config_key_point02",
+        "Config_key_point03",
+        "Config_key_point04",
+        "Config_key_point05",
+        "Config_key_point06",
+        "ConfiguratorImage",
+        "Depth",
+        "DetailPageOverride",
+        "DeviceEDPCode",
+        "EnableConfigurator",
+        "Height",
+        "IsSuperseded",
+        "KeyAttributes",
+        "KeySellingPointsField",
+        "Last Sync",
+        "Source Id",
+        "SupersededText",
+        "SyncSourceId",
+        "TabFields",
+        "Weight",
+        "Width"
       ],
       "fields": [
         {
@@ -3288,11 +3310,6 @@
           "kind": "media"
         },
         {
-          "sitecore": "SupersededText",
-          "optimizely": "supersededText",
-          "kind": "string"
-        },
-        {
           "sitecore": "BackToResultsText",
           "optimizely": "backToResultsText",
           "kind": "string"
@@ -3396,21 +3413,6 @@
           "sitecore": "ServicePreamble",
           "optimizely": "servicePreamble",
           "kind": "richText"
-        },
-        {
-          "sitecore": "Last Sync",
-          "optimizely": "lastSync",
-          "kind": "dateTime"
-        },
-        {
-          "sitecore": "Source Id",
-          "optimizely": "sourceId",
-          "kind": "string"
-        },
-        {
-          "sitecore": "SyncSourceId",
-          "optimizely": "syncSourceId",
-          "kind": "string"
         }
       ]
     },
