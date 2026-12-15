@@ -25,7 +25,7 @@ public sealed class PageFoldersWithPagesTests : IDisposable
         try { File.Delete(_dbPath); } catch (IOException) { }
     }
 
-    private Task<MigrationRunResult> RunAsync(bool alsoPages) =>
+    private Task<MigrationRunResult> RunAsync(bool alsoPages, bool dryRun = false) =>
         new MigrationEngine(_sitecore, _cms).RunAsync(new MigrationOptions
         {
             Sitecore = new SitecoreConnectionSettings(),
@@ -34,7 +34,7 @@ public sealed class PageFoldersWithPagesTests : IDisposable
             Mapping = MappingLoader.LoadFromFile(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Config", "mappings", "content-types.json"))),
             IdMapDatabasePath = _dbPath,
             OverwriteExisting = true,
-            DryRun = false
+            DryRun = dryRun
         });
 
     private void Arrange(bool rootInCms)
@@ -81,6 +81,19 @@ public sealed class PageFoldersWithPagesTests : IDisposable
         Assert.DoesNotContain(_cms.Created, c => c.ContentType is "BlogPage" or "folderPage");
         Assert.Contains(r.Items, i => i.Message!.Contains("is not in the CMS, so the page has nowhere to go"));
         Assert.Single(_cms.Created, c => c.ContentType == "Text");
+    }
+
+    [Fact]
+    public async Task Dry_run_plans_nested_pages_below_pages_planned_in_the_same_run()
+    {
+        Arrange(rootInCms: true);
+
+        var r = await RunAsync(alsoPages: true, dryRun: true);
+
+        Assert.DoesNotContain(r.Items, i => i.Message!.Contains("nowhere to go"));
+        Assert.Contains(r.Items, i => i.TemplateName == "Bucket" && i.Status == MigrationItemStatus.DryRun);
+        Assert.Contains(r.Items, i => i.TemplateName == "Customer Story Page" && i.Status == MigrationItemStatus.DryRun);
+        Assert.Empty(_cms.Created);
     }
 
     [Fact]

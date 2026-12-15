@@ -324,15 +324,37 @@ public sealed class OptimizelyCmsClient : IOptimizelyClient
         await EnsureTokenAsync(cancellationToken);
 
         var props = new Dictionary<string, object?>();
-        foreach (var kv in properties)
-            props[kv.Key] = new Dictionary<string, object?> { ["value"] = kv.Value };
+        var body = new Dictionary<string, object?>();
 
-        var body = new Dictionary<string, object?>
+        // A new version only holds what is sent. Start from the latest version so values that exist only in
+        // the CMS (properties the mapping does not fill, styles/display settings in "composition", a binding)
+        // are kept; the mapped fields below replace their old values.
+        var latest = await GetLatestVersionJsonAsync(contentKey, locale, cancellationToken);
+        if (latest is { } current)
         {
-            ["displayName"] = displayName,
-            ["locale"] = locale,
-            ["properties"] = props
-        };
+            // Only properties the CMS type still has: an old value of a removed property would fail the save.
+            var defined = current.TryGetProperty("contentType", out var ct) && ct.GetString() is { Length: > 0 } typeKey
+                ? await DefinedPropertiesAsync(typeKey, cancellationToken) : null;
+            if (current.TryGetProperty("properties", out var oldProps) && oldProps.ValueKind == JsonValueKind.Object)
+                foreach (var p in oldProps.EnumerateObject())
+                    if (defined is null || defined.Contains(p.Name))
+                        props[p.Name] = p.Value.Clone();
+            foreach (var name in PreservedVersionFields)
+                if (current.TryGetProperty(name, out var v) && v.ValueKind is not (JsonValueKind.Null or JsonValueKind.Undefined))
+                    body[name] = v.Clone();
+        }
+
+        foreach (var kv in properties)
+        {
+            var existing = props.Keys.FirstOrDefault(k => string.Equals(k, kv.Key, StringComparison.OrdinalIgnoreCase));
+            if (existing is not null && existing != kv.Key)
+                props.Remove(existing);
+            props[kv.Key] = new Dictionary<string, object?> { ["value"] = kv.Value };
+        }
+
+        body["displayName"] = displayName;
+        body["locale"] = locale;
+        body["properties"] = props;
 
         // Create a new draft version then (optionally) rely on CMS UI/workflow to publish.
         using var httpRequest = new HttpRequestMessage(HttpMethod.Post, $"content/{contentKey}/versions")
@@ -352,6 +374,44 @@ public sealed class OptimizelyCmsClient : IOptimizelyClient
             Key = contentKey,
             DisplayName = displayName
         };
+    }
+
+    /// <summary>Version fields, besides properties, that an update carries over from the latest version.</summary>
+    private static readonly string[] PreservedVersionFields = ["composition", "binding", "routeSegment"];
+
+    private readonly Dictionary<string, HashSet<string>?> _definedProperties = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Property names of a CMS content type (cached for the run); null when the type cannot be read.</summary>
+    private async Task<HashSet<string>?> DefinedPropertiesAsync(string typeKey, CancellationToken cancellationToken)
+    {
+        if (_definedProperties.TryGetValue(typeKey, out var cached))
+            return cached;
+        var schema = await GetContentTypeSchemaAsync(typeKey, cancellationToken);
+        var names = schema is { Exists: true } ? new HashSet<string>(schema.Properties.Keys, StringComparer.OrdinalIgnoreCase) : null;
+        _definedProperties[typeKey] = names;
+        return names;
+    }
+
+    /// <summary>The latest version of the item in the locale (or its only version), or null when there is none.</summary>
+    private async Task<JsonElement?> GetLatestVersionJsonAsync(string contentKey, string locale, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get,
+                $"content/{contentKey}/versions?locales={Uri.EscapeDataString(locale)}&pageSize=1");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
+            using var response = await _http.SendAsync(request, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+                return null;
+            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+            if (doc.RootElement.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array
+                && items.GetArrayLength() > 0)
+                return items[0].Clone();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException)
+        {
+        }
+        return null;
     }
 
     public async Task<OptimizelyMediaUploadResult> UploadMediaAsync(

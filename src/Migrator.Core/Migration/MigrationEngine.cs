@@ -209,6 +209,8 @@ public sealed class MigrationEngine
         // unmapped container at the path still lets its children go into the target container.
         var notMigrated = new List<(string Path, MigrationItemStatus Status)>();
         var sourceRootPath = options.Paths.SitecoreSourcePath.TrimEnd('/');
+        // Dry run: pages planned earlier in this run count as parents (a dry run does not write the ID map).
+        var plannedPages = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var item in contentItems)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -217,7 +219,8 @@ public sealed class MigrationEngine
             var migratePage = options.Paths.DataBlocksInPageFolders && PageFolderOf(item) is null
                 && IsPageForPageFolderMode(item, index, options, sourceRootPath);
             var pageParent = migratePage ? ParentPath(item.Path) : null;
-            if (migratePage && pageParent is not null && string.IsNullOrEmpty(idMap.GetOptimizelyKeyByPath(pageParent)))
+            if (migratePage && pageParent is not null && string.IsNullOrEmpty(idMap.GetOptimizelyKeyByPath(pageParent))
+                && !(options.DryRun && plannedPages.Contains(pageParent)))
             {
                 itemResult = new MigrationItemResult
                 {
@@ -272,6 +275,8 @@ public sealed class MigrationEngine
                 }
             }
 
+            if (migratePage && itemResult.Status == MigrationItemStatus.DryRun)
+                plannedPages.Add(item.Path.TrimEnd('/'));
             result.Items.Add(itemResult);
             Report(itemResult.Message ?? itemResult.Status.ToString(), result.Items.Count, ordered.Count, itemResult);
             if (itemResult.Status == MigrationItemStatus.Failed && !options.ContinueOnError)
@@ -2633,7 +2638,11 @@ public sealed class MigrationEngine
                     continue;
                 }
 
-                properties.Remove(staleProperty);
+                // Emptied, not removed: an update keeps the CMS value of a property it does not send, which would
+                // bring the stale link back.
+                if (properties[staleProperty] is null)
+                    throw;
+                properties[staleProperty] = null;
                 _log.Warning("CMS rejected the reference in {Property} for {Path}; saving without it", staleProperty, path);
                 notes?.Add(waits > 0
                     ? $"Left out '{staleProperty}': the CMS still did not have the linked file after {waits} wait(s) of {DamIndexWait.TotalSeconds:0}s (re-run to fill it)."

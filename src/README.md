@@ -1,5 +1,7 @@
 # Sitecore → Optimizely CMS SaaS Migrator
 
+> **Team members:** start with the [Team Guide](../docs/TEAM-GUIDE.md): features, process, which options to tick for each scenario, report reading and test cases.
+
 Windows WPF app (.NET 8) that migrates content from a **Sitecore path** to an **Optimizely CMS SaaS container**, using a strict **1:1 content-type and field mapping**.
 
 ## Solution layout
