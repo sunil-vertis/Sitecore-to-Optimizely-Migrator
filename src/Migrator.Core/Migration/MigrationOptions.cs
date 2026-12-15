@@ -26,6 +26,13 @@ public sealed class MigrationOptions
     public bool PublishAfterSave { get; init; }
 
     /// <summary>
+    /// When true, the run also migrates the item's other languages: every Sitecore language that is enabled in the
+    /// CMS. The Sitecore language / Opti locale of the run (usually "en") goes first and creates the items; each other
+    /// language then adds its version to the same CMS items, for the items that have a version in that language.
+    /// </summary>
+    public bool AllLanguages { get; init; }
+
+    /// <summary>
     /// When true, media goes to the Optimizely DAM first (with Sitecore Path and Sitecore GUID fields)
     /// and CMS content references the DAM asset. When false, media is uploaded as CMS media items.
     /// </summary>

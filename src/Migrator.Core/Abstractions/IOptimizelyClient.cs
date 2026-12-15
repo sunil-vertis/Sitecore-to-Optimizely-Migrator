@@ -58,6 +58,8 @@ public sealed class OptimizelyPropertySchema
     public string? ItemType { get; init; }
     /// <summary>Dropdown (selectOne) options of the property; empty when it is not a dropdown.</summary>
     public List<string> Choices { get; init; } = [];
+    /// <summary>True when the property has its own value per language; otherwise one value is shared by all languages.</summary>
+    public bool IsLocalized { get; init; }
 }
 
 public interface IOptimizelyClient
@@ -102,6 +104,22 @@ public interface IOptimizelyClient
         string locale,
         CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<OptimizelyChildItem>>([]);
+
+    /// <summary>Keys of the languages (locales) enabled in the CMS, e.g. "en", "th-TH". Empty when unknown.</summary>
+    Task<IReadOnlyList<string>> GetEnabledLocalesAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<string>>([]);
+
+    /// <summary>
+    /// Saves the item's version in another language (<paramref name="locale"/>) next to the versions it already has.
+    /// Only <paramref name="properties"/> (the localized ones) are sent; values shared by all languages are left alone.
+    /// </summary>
+    Task<OptimizelyContentResult> UpdateLanguageVersionAsync(
+        string contentKey,
+        string locale,
+        string displayName,
+        Dictionary<string, object?> properties,
+        CancellationToken cancellationToken = default) =>
+        UpdateContentAsync(contentKey, locale, displayName, properties, cancellationToken);
 
     Task<bool> TestConnectionAsync(CancellationToken cancellationToken = default);
 

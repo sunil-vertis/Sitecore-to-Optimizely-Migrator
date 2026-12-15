@@ -432,6 +432,7 @@ public partial class MainWindow : Window
                 ContinueOnError = ContinueOnErrorCheck.IsChecked == true,
                 OverwriteExisting = OverwriteExistingCheck.IsChecked == true,
                 PublishAfterSave = PublishAfterSaveCheck.IsChecked == true,
+                AllLanguages = AllLanguagesCheck.IsChecked == true,
                 UseDam = useDam,
                 Dam = damSettings,
                 SkipItemIds = skipIds

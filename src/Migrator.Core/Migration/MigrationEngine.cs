@@ -44,9 +44,177 @@ public sealed class MigrationEngine
 
     public event EventHandler<MigrationProgressEventArgs>? Progress;
 
+    // Per run with 'All languages': the language pass being run (null = the main language, which creates the items),
+    // the items loaded by the main pass, and the Sitecore items the main pass saved or planned.
+    private string? _languageLocale;
+    private string _mainLocale = "en";
+    private IReadOnlyList<SitecoreItemDto>? _loadedItems;
+    private readonly HashSet<Guid> _mainHandled = [];
+    private readonly HashSet<Guid> _mainCreated = [];
+    private int _noLanguageVersion;
+
     public async Task<MigrationRunResult> RunAsync(
         MigrationOptions options,
         CancellationToken cancellationToken = default)
+    {
+        _languageLocale = null;
+        _loadedItems = null;
+        _mainHandled.Clear();
+        _mainCreated.Clear();
+        if (!options.AllLanguages)
+            return await RunLanguageAsync(options, null, cancellationToken);
+
+        var sitecoreMain = options.Sitecore.Language;
+        var optiMain = options.Optimizely.Locale;
+        _mainLocale = optiMain;
+        var others = await OtherLanguagesAsync(options, cancellationToken);
+
+        _sitecore.UseLanguage(sitecoreMain);
+        Report($"Language {optiMain} (main language: creates the items)...");
+        var total = await RunLanguageAsync(options, null, cancellationToken);
+        if (total.ValidationErrors.Count > 0 || _loadedItems is null || others.Count == 0)
+            return total;
+
+        foreach (var row in total.Items)
+            if (row.Status is MigrationItemStatus.DryRun or MigrationItemStatus.Created or MigrationItemStatus.Updated
+                || !string.IsNullOrEmpty(row.OptimizelyKey))
+                _mainHandled.Add(row.SitecoreId);
+        foreach (var row in total.Items.Where(r => r.Status == MigrationItemStatus.Created))
+            _mainCreated.Add(row.SitecoreId);
+
+        try
+        {
+            foreach (var (sitecoreLanguage, locale) in others)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                _languageLocale = locale;
+                _noLanguageVersion = 0;
+                options.Sitecore.Language = sitecoreLanguage;
+                options.Optimizely.Locale = locale;
+                _sitecore.UseLanguage(sitecoreLanguage);
+                _fullItems.Clear();
+                Report($"Language {locale}: adding the {locale} versions to the items"
+                       + (string.Equals(sitecoreLanguage, locale, StringComparison.OrdinalIgnoreCase) ? "..." : $" (Sitecore {sitecoreLanguage})..."));
+
+                var pass = await RunLanguageAsync(options, _loadedItems, cancellationToken);
+                foreach (var row in pass.Items.Where(KeepLanguageRow))
+                    total.Items.Add(row);
+                total.Warnings.AddRange(pass.Warnings);
+                total.ValidationErrors.AddRange(pass.ValidationErrors);
+                var note = $"Language {locale}: {pass.Items.Count(r => KeepLanguageRow(r) && r.Status is MigrationItemStatus.Updated or MigrationItemStatus.DryRun)} item(s) with a {locale} version"
+                           + (_noLanguageVersion > 0 ? $"; {_noLanguageVersion} item(s) have no {locale} version in Sitecore and keep only their other languages." : ".");
+                Report(note);
+            }
+        }
+        finally
+        {
+            _languageLocale = null;
+            options.Sitecore.Language = sitecoreMain;
+            options.Optimizely.Locale = optiMain;
+            _sitecore.UseLanguage(sitecoreMain);
+            _fullItems.Clear();
+        }
+
+        total.Success = total.Failed == 0 && total.ValidationErrors.Count == 0;
+        total.FinishedAt = DateTimeOffset.UtcNow;
+        Report($"Finished all languages. Created={total.Created}, Updated={total.Updated}, Skipped={total.Skipped}, Failed={total.Failed}, DryRun={total.DryRunCount}");
+        return total;
+    }
+
+    /// <summary>
+    /// The languages, besides the run's own, to migrate with 'All languages': each Sitecore language
+    /// (/sitecore/system/Languages) with the CMS locale it is saved in. A Sitecore language goes to the enabled CMS
+    /// locale with the same code (th-TH → th-TH), or else with the same language and country, whatever the script
+    /// (zh-HK → zh-Hant-HK, zh-TW → zh-Hant-TW). Sitecore languages with no enabled CMS locale are left out.
+    /// </summary>
+    private async Task<IReadOnlyList<(string Sitecore, string Cms)>> OtherLanguagesAsync(MigrationOptions options, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<string> cms;
+        try { cms = await _optimizely.GetEnabledLocalesAsync(cancellationToken); }
+        catch (Exception ex) when (ex is not OperationCanceledException) { cms = []; Report($"Could not read the CMS languages: {ex.Message}"); }
+
+        var sitecore = new List<string>();
+        var root = await _sitecore.GetItemByPathAsync(SitecoreLanguagesPath, cancellationToken);
+        if (root is not null)
+            sitecore.AddRange((await _sitecore.GetChildrenAsync(root.Id, cancellationToken)).Select(l => l.Name));
+
+        var main = new[] { options.Optimizely.Locale, options.Sitecore.Language };
+        bool IsMain(string code) => main.Contains(code, StringComparer.OrdinalIgnoreCase);
+        var pairs = new List<(string Sitecore, string Cms)>();
+        var notInCms = new List<string>();
+        foreach (var language in sitecore.Where(l => !IsMain(l)))
+        {
+            var locale = CmsLocaleFor(language, cms);
+            if (locale is null)
+                notInCms.Add(language);
+            else if (!IsMain(locale) && !pairs.Any(p => string.Equals(p.Cms, locale, StringComparison.OrdinalIgnoreCase)))
+                pairs.Add((language, locale));
+        }
+
+        Report($"All languages: Sitecore has {(sitecore.Count == 0 ? "(none found)" : string.Join(", ", sitecore))}; "
+               + $"the CMS has {(cms.Count == 0 ? "(none found)" : string.Join(", ", cms))} enabled.");
+        Report(pairs.Count == 0
+            ? $"All languages: no other language is both in Sitecore and enabled in the CMS; only {options.Optimizely.Locale} is migrated."
+            : $"All languages: {options.Optimizely.Locale} first, then "
+              + string.Join(", ", pairs.Select(p => string.Equals(p.Sitecore, p.Cms, StringComparison.OrdinalIgnoreCase) ? p.Cms : $"{p.Cms} (Sitecore {p.Sitecore})")) + "."
+              + (notInCms.Count == 0 ? "" : $" No enabled CMS language for {string.Join(", ", notInCms)}, so left out."));
+        return pairs;
+    }
+
+    /// <summary>The enabled CMS locale for a Sitecore language code: the same code, or the same language and country.</summary>
+    public static string? CmsLocaleFor(string sitecoreLanguage, IReadOnlyList<string> cmsLocales)
+    {
+        var exact = cmsLocales.FirstOrDefault(c => string.Equals(c, sitecoreLanguage, StringComparison.OrdinalIgnoreCase));
+        if (exact is not null)
+            return exact;
+        var (language, country) = LanguageAndCountry(sitecoreLanguage);
+        if (country is null)
+            return null; // "zh" alone could be any Chinese: no guess
+        var matches = cmsLocales.Where(c => LanguageAndCountry(c) is var lc
+            && string.Equals(lc.Language, language, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(lc.Country, country, StringComparison.OrdinalIgnoreCase)).ToList();
+        return matches.Count == 1 ? matches[0] : null;
+    }
+
+    /// <summary>"zh-Hant-HK" → (zh, HK); "th-TH" → (th, TH); "zh" → (zh, null). The script (Hant) is ignored.</summary>
+    private static (string Language, string? Country) LanguageAndCountry(string code)
+    {
+        var parts = code.Split(['-', '_'], StringSplitOptions.RemoveEmptyEntries);
+        var country = parts.Skip(1).LastOrDefault(p => p.Length == 2 || (p.Length == 3 && p.All(char.IsDigit)));
+        return (parts.Length > 0 ? parts[0] : code, country);
+    }
+
+    private const string SitecoreLanguagesPath = "/sitecore/system/Languages";
+
+    /// <summary>Rows of a language pass that go into the report: its own rows (tagged [locale]) and failures.</summary>
+    private bool KeepLanguageRow(MigrationItemResult row)
+    {
+        if (_languageLocale is null)
+            return true;
+        if (row.Message?.StartsWith(LanguageTag, StringComparison.Ordinal) == true)
+            return true;
+        if (row.Status != MigrationItemStatus.Failed)
+            return false;
+        row.Message = $"{LanguageTag} {row.Message}";
+        return true;
+    }
+
+    private string LanguageTag => $"[{_languageLocale}]";
+
+    /// <summary>True when the item has a version in the language it was read in (a missing version has no revision).</summary>
+    internal static bool HasLanguageVersion(SitecoreItemDto item)
+    {
+        var revision = item.Fields.TryGetValue("__Revision", out var r) ? r.Value : null;
+        var created = item.Fields.TryGetValue("__Created", out var c) ? c.Value : null;
+        if (revision is null && created is null)
+            return true; // standard fields not read: cannot tell, so assume it has one
+        return !string.IsNullOrWhiteSpace(revision) || !string.IsNullOrWhiteSpace(created);
+    }
+
+    private async Task<MigrationRunResult> RunLanguageAsync(
+        MigrationOptions options,
+        IReadOnlyList<SitecoreItemDto>? preloaded,
+        CancellationToken cancellationToken)
     {
         _containerChildren.Clear();
         _damChecked.Clear();
@@ -99,7 +267,9 @@ public sealed class MigrationEngine
         using var idMap = new IdMapStore(options.IdMapDatabasePath);
 
         IReadOnlyList<SitecoreItemDto> items;
-        if (options.Paths.SingleItemOnly)
+        if (preloaded is not null)
+            items = preloaded; // a language pass: the same items as the main pass (their fields are read again in the language)
+        else if (options.Paths.SingleItemOnly)
         {
             Report($"Loading single Sitecore item '{options.Paths.SitecoreSourcePath}'...");
             var single = await _sitecore.GetItemByPathAsync(options.Paths.SitecoreSourcePath, cancellationToken);
@@ -134,24 +304,29 @@ public sealed class MigrationEngine
             return result;
         }
 
-        items = await ExcludeSkippedItemsAsync(items, options.SkipItemIds, result, cancellationToken);
-        if (items.Count == 0)
+        if (preloaded is null)
         {
-            result.Success = result.Failed == 0;
-            result.FinishedAt = DateTimeOffset.UtcNow;
-            Report("Nothing left to migrate after the skip list.");
-            return result;
-        }
+            items = await ExcludeSkippedItemsAsync(items, options.SkipItemIds, result, cancellationToken);
+            if (items.Count == 0)
+            {
+                result.Success = result.Failed == 0;
+                result.FinishedAt = DateTimeOffset.UtcNow;
+                Report("Nothing left to migrate after the skip list.");
+                return result;
+            }
 
-        if (options.MaxItems > 0 && items.Count > options.MaxItems)
-            items = items.Take(options.MaxItems).ToList();
+            if (options.MaxItems > 0 && items.Count > options.MaxItems)
+                items = items.Take(options.MaxItems).ToList();
+            _loadedItems = items;
+        }
 
         _log.Information("Loaded {Count} Sitecore item(s) from {Path}", items.Count, options.Paths.SitecoreSourcePath);
 
         // Parents before children: sort by path depth
         var ordered = items.OrderBy(i => i.Path.Count(c => c == '/')).ThenBy(i => i.Path).ToList();
         var byId = ordered.ToDictionary(i => i.Id);
-        await CheckMappingAgainstCmsAsync(ordered, index, result, cancellationToken);
+        if (_languageLocale is null)
+            await CheckMappingAgainstCmsAsync(ordered, index, result, cancellationToken);
 
         // Pass A: media (to the DAM when enabled, otherwise to CMS media)
         var mediaItems = ordered.Where(i => i.IsMediaItem || IsMediaMapped(index, i)).ToList();
@@ -167,12 +342,16 @@ public sealed class MigrationEngine
             result.FinishedAt = DateTimeOffset.UtcNow;
             return result;
         }
-        await MapSourceItemToContainerAsync(ordered, options, index, idMap, cancellationToken);
+        // A language pass only adds versions to the items the main pass made: media (shared by all languages),
+        // the container mapping, folders and references were done by the main pass.
+        if (_languageLocale is null)
+            await MapSourceItemToContainerAsync(ordered, options, index, idMap, cancellationToken);
 
-        Report(options.UseDam
-            ? $"Pass A — media to DAM ({mediaItems.Count} item(s))..."
-            : $"Pass A — media ({mediaItems.Count} item(s))...");
-        foreach (var media in mediaItems)
+        if (_languageLocale is null)
+            Report(options.UseDam
+                ? $"Pass A — media to DAM ({mediaItems.Count} item(s))..."
+                : $"Pass A — media ({mediaItems.Count} item(s))...");
+        foreach (var media in _languageLocale is null ? mediaItems : [])
         {
             cancellationToken.ThrowIfCancellationRequested();
             var itemResult = options.UseDam
@@ -199,7 +378,7 @@ public sealed class MigrationEngine
             _inlineDatasources.Clear();
             await PreparePageFoldersAsync(contentItems, index, options, cancellationToken);
         }
-        else
+        else if (_languageLocale is null)
         {
             await FindInlineDatasourcesAsync(contentItems, index, cancellationToken);
         }
@@ -267,7 +446,7 @@ public sealed class MigrationEngine
                 var isUnmappedDataFolder = index.Find(item) is null && IsDataFolder(item);
                 // In page-folder mode the blocks do not sit under their page, so a page that is not migrated
                 // does not hold them back.
-                if (!isRoot && !isUnmappedDataFolder && !options.Paths.DataBlocksInPageFolders
+                if (!isRoot && !isUnmappedDataFolder && !options.Paths.DataBlocksInPageFolders && _languageLocale is null
                     && itemResult.Status is MigrationItemStatus.Failed or MigrationItemStatus.Skipped
                     && string.IsNullOrEmpty(idMap.GetOptimizelyKey(item.Id)))
                 {
@@ -297,7 +476,7 @@ public sealed class MigrationEngine
         foreach (var item in contentItems)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (options.DryRun)
+            if (options.DryRun || _languageLocale is not null)
                 continue;
 
             // Pages are not touched with 'Data blocks into page folders'.
@@ -1115,6 +1294,8 @@ public sealed class MigrationEngine
 
         var existingKey = idMap.GetOptimizelyKey(item.Id);
         var isFolder = string.Equals(typeMap.CreateAs, "folder", StringComparison.OrdinalIgnoreCase);
+        if (_languageLocale is { } languageLocale)
+            return await MigrateLanguageVersionAsync(item, typeMap, existingKey, isFolder, languageLocale, index, idMap, options, cancellationToken);
         if (options.DryRun)
         {
             var layoutNote = "";
@@ -1361,6 +1542,94 @@ public sealed class MigrationEngine
         {
             _log.Error(ex, "Content migration failed for {Path}", item.Path);
             return Fail(item, typeMap.OptimizelyContentType, ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// A language pass: adds the item's version in <paramref name="locale"/> to the CMS item the main language made.
+    /// Only the CMS properties that are localized are sent; the others have one value for all languages, which the
+    /// main language set. Folders have no languages, and items without a version in the language are left as they are.
+    /// </summary>
+    private async Task<MigrationItemResult> MigrateLanguageVersionAsync(
+        SitecoreItemDto item,
+        TypeMapping typeMap,
+        string? existingKey,
+        bool isFolder,
+        string locale,
+        MappingIndex index,
+        IdMapStore idMap,
+        MigrationOptions options,
+        CancellationToken cancellationToken)
+    {
+        MigrationItemResult Row(MigrationItemStatus status, string message, bool own = true) => new()
+        {
+            SitecoreId = item.Id,
+            SitecorePath = item.Path,
+            TemplateName = item.TemplateName,
+            OptimizelyContentType = typeMap.OptimizelyContentType,
+            OptimizelyKey = existingKey,
+            Status = status,
+            Message = own ? $"{LanguageTag} {message}" : message
+        };
+
+        if (isFolder)
+            return Row(MigrationItemStatus.Skipped, "Folders have no languages.", own: false);
+        if (!HasLanguageVersion(item))
+        {
+            _noLanguageVersion++;
+            return Row(MigrationItemStatus.Skipped, $"No {locale} version in Sitecore.", own: false);
+        }
+
+        var name = string.IsNullOrWhiteSpace(item.DisplayName) ? item.Name : item.DisplayName;
+        if (string.IsNullOrEmpty(existingKey))
+        {
+            return options.DryRun && _mainHandled.Contains(item.Id)
+                ? Row(MigrationItemStatus.DryRun, $"Dry-run: {item.Path} → {typeMap.OptimizelyContentType}: would add the {locale} version '{name}' (after {_mainLocale} creates the item).")
+                : Row(MigrationItemStatus.Skipped, $"{item.Path} has a {locale} version, but it is not in the CMS ({_mainLocale} did not create it), so the {locale} version could not be added.");
+        }
+
+        if (!options.OverwriteExisting && !_mainCreated.Contains(item.Id))
+            return Row(MigrationItemStatus.Skipped,
+                $"{item.Path} was already in the CMS before this run, so its {locale} version is left as it is. Tick 'Overwrite existing items' to add or update it.", own: false);
+
+        var schema = await CmsSchemaAsync(typeMap.OptimizelyContentType, cancellationToken);
+        var localized = schema is { Exists: true }
+            ? schema.Properties.Where(p => p.Value.IsLocalized).Select(p => p.Key).ToHashSet(StringComparer.OrdinalIgnoreCase)
+            : null;
+
+        if (options.DryRun)
+        {
+            var mapped = typeMap.Fields.Select(f => f.Optimizely).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            var own = localized is null ? mapped.Count : mapped.Count(localized.Contains);
+            return Row(MigrationItemStatus.DryRun,
+                $"Dry-run: {item.Path} → {existingKey}: would add the {locale} version '{name}'"
+                + (localized is null ? "." : $" with {own} of {mapped.Count} mapped propert{(mapped.Count == 1 ? "y" : "ies")} (the others are not localized in the CMS, so all languages share the {_mainLocale} value)."));
+        }
+
+        try
+        {
+            var notes = new List<string>();
+            var all = await BuildPropertiesAsync(item, typeMap, index, idMap, options, cancellationToken, notes);
+            var properties = localized is null ? all
+                : all.Where(p => localized.Contains(p.Key)).ToDictionary(p => p.Key, p => p.Value, StringComparer.OrdinalIgnoreCase);
+            var shared = all.Count - properties.Count;
+            if (shared > 0)
+                notes.Add($"{shared} propert{(shared == 1 ? "y is" : "ies are")} not localized in the CMS, so {(shared == 1 ? "it keeps" : "they keep")} the {_mainLocale} value.");
+
+            var key = existingKey;
+            var saved = await SaveDroppingMissingReferencesAsync(
+                () => _optimizely.UpdateLanguageVersionAsync(key, locale, name, properties, cancellationToken),
+                properties,
+                notes,
+                item.Path,
+                cancellationToken);
+            var noteText = notes.Count == 0 ? "" : " " + string.Join(" ", notes);
+            return Row(MigrationItemStatus.Updated, $"Added the {locale} version '{name}': {item.Path} → {saved.Key}.{noteText}");
+        }
+        catch (Exception ex)
+        {
+            _log.Error(ex, "{Locale} version failed for {Path}", locale, item.Path);
+            return Row(MigrationItemStatus.Failed, $"{locale} version failed: {ex.Message}");
         }
     }
 
@@ -1888,10 +2157,12 @@ public sealed class MigrationEngine
             var names = PageFolderNames(folder.Path, root, byPath);
             var shown = names.Count == 0 ? "(the container itself)" : string.Join("/", names);
             _pageFolderPaths[folder.Path] = shown;
-            if (options.DryRun)
+            if (options.DryRun || _languageLocale is not null)
             {
+                // A language pass makes no folders: the blocks are already in theirs (folders have no languages).
                 _pageFolders[folder.Path] = "";
-                Report($"Dry-run: blocks of {folder.Path} would go into folder {shown}.");
+                if (_languageLocale is null)
+                    Report($"Dry-run: blocks of {folder.Path} would go into folder {shown}.");
                 continue;
             }
 
@@ -2883,6 +3154,9 @@ public sealed class MigrationEngine
 
     private void Report(string message, int current = 0, int total = 0, MigrationItemResult? item = null)
     {
+        // A language pass shows only its own rows ([locale]) and failures, not the main pass's skips again.
+        if (item is not null && !KeepLanguageRow(item))
+            item = null;
         _log.Information("{Message}", message);
         Progress?.Invoke(this, new MigrationProgressEventArgs
         {

@@ -33,6 +33,12 @@ public sealed class SitecoreItemServiceClient : ISitecoreClient
             _http.BaseAddress = new Uri(SitecoreHttpFactory.NormalizeBaseUrl(settings.BaseUrl));
     }
 
+    public void UseLanguage(string language)
+    {
+        if (!string.IsNullOrWhiteSpace(language))
+            _settings.Language = language.Trim();
+    }
+
     public async Task<ConnectionTestResult> TestConnectionAsync(CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(_settings.BaseUrl))

@@ -6,6 +6,9 @@ public interface ISitecoreClient
 {
     Task<ConnectionTestResult> TestConnectionAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>Reads items (and their field values) in <paramref name="language"/> from now on, e.g. "th-TH".</summary>
+    void UseLanguage(string language) { }
+
     Task<SitecoreItemDto?> GetItemByPathAsync(
         string path,
         CancellationToken cancellationToken = default);

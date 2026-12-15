@@ -176,11 +176,40 @@ public sealed class FakeSitecore : ISitecoreClient
 
     public Task<ConnectionTestResult> TestConnectionAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
+    /// <summary>The language items are read in ("en" = the fields given to AddItem).</summary>
+    public string Language { get; private set; } = "en";
+    public void UseLanguage(string language) => Language = language;
+
+    /// <summary>Field values of an item in another language (item id, language) → fields. No entry = no version.</summary>
+    public Dictionary<(Guid Id, string Language), Dictionary<string, string>> Versions { get; } = new();
+
+    public void AddLanguages(params string[] languages)
+    {
+        if (!Items.Any(i => i.Path == "/sitecore/system/Languages"))
+            AddItem("/sitecore/system/Languages", "Node", Guid.NewGuid(), new());
+        foreach (var l in languages)
+            AddItem("/sitecore/system/Languages/" + l, "Language", Guid.NewGuid(), new());
+    }
+
+    private SitecoreItemDto? InLanguage(SitecoreItemDto? item)
+    {
+        if (item is null || string.Equals(Language, "en", StringComparison.OrdinalIgnoreCase))
+            return item;
+        var has = Versions.TryGetValue((item.Id, Language), out var values);
+        var fields = item.Fields.ToDictionary(kv => kv.Key, kv => kv.Value);
+        if (has)
+            foreach (var (k, v) in values!)
+                fields[k] = new SitecoreFieldValue(k, "Rich Text", v, v);
+        fields["__Revision"] = new SitecoreFieldValue("__Revision", "Single-Line Text", has ? "rev" : "", has ? "rev" : "");
+        fields["__Created"] = new SitecoreFieldValue("__Created", "Datetime", has ? "20261215T000000Z" : "", has ? "20261215T000000Z" : "");
+        return item with { Language = Language, Fields = fields };
+    }
+
     public Task<SitecoreItemDto?> GetItemByPathAsync(string path, CancellationToken cancellationToken = default) =>
-        Task.FromResult(Items.FirstOrDefault(i => string.Equals(i.Path, path, StringComparison.OrdinalIgnoreCase)));
+        Task.FromResult(InLanguage(Items.FirstOrDefault(i => string.Equals(i.Path, path, StringComparison.OrdinalIgnoreCase))));
 
     public Task<SitecoreItemDto?> GetItemByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
-        Task.FromResult(Items.FirstOrDefault(i => i.Id == id));
+        Task.FromResult(InLanguage(Items.FirstOrDefault(i => i.Id == id)));
 
     public Task<IReadOnlyList<SitecoreItemDto>> GetChildrenAsync(Guid parentId, CancellationToken cancellationToken = default)
     {
@@ -221,6 +250,27 @@ public sealed class RecordingCms : IOptimizelyClient
     public Task<OptimizelyChildItem?> GetItemAsync(string contentKey, string locale, CancellationToken cancellationToken = default) =>
         Task.FromResult(Items.TryGetValue(contentKey, out var i) ? i : null);
     public Task<bool> TestConnectionAsync(CancellationToken cancellationToken = default) => Task.FromResult(true);
+
+    /// <summary>Languages enabled in the CMS.</summary>
+    public List<string> EnabledLocales { get; } = ["en"];
+    public Task<IReadOnlyList<string>> GetEnabledLocalesAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<string>>(EnabledLocales);
+
+    /// <summary>Language versions saved by a language pass.</summary>
+    public List<(string Key, string Locale, string DisplayName, Dictionary<string, object?> Properties)> LanguageVersions { get; } = [];
+    public Task<OptimizelyContentResult> UpdateLanguageVersionAsync(string contentKey, string locale, string displayName, Dictionary<string, object?> properties, CancellationToken cancellationToken = default)
+    {
+        LanguageVersions.Add((contentKey, locale, displayName, new Dictionary<string, object?>(properties)));
+        return Task.FromResult(new OptimizelyContentResult { Key = contentKey });
+    }
+
+    /// <summary>Items published, with the locale.</summary>
+    public List<(string Key, string Locale)> Published { get; } = [];
+    public Task<bool> PublishAsync(string contentKey, string locale, CancellationToken cancellationToken = default)
+    {
+        Published.Add((contentKey, locale));
+        return Task.FromResult(true);
+    }
 
     public Task<OptimizelyContentResult> CreateContentAsync(OptimizelyCreateContentRequest request, CancellationToken cancellationToken = default)
     {

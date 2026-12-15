@@ -272,6 +272,7 @@ public sealed class OptimizelyCmsClient : IOptimizelyClient
                     Type = type,
                     AllowedTypes = allowed,
                     ItemType = type == "array" && holder.TryGetProperty("type", out var it) ? it.GetString() : null,
+                    IsLocalized = p.Value.TryGetProperty("isLocalized", out var loc) && loc.ValueKind == JsonValueKind.True,
                     Choices = p.Value.TryGetProperty("enum", out var en) && en.ValueKind == JsonValueKind.Array
                         ? en.EnumerateArray().Select(e => e.ValueKind == JsonValueKind.Object && e.TryGetProperty("value", out var ev) ? ev.ToString() : e.ToString()).ToList()
                         : []
@@ -314,12 +315,56 @@ public sealed class OptimizelyCmsClient : IOptimizelyClient
         return JsonDocument.Parse(payload);
     }
 
-    public async Task<OptimizelyContentResult> UpdateContentAsync(
+    public Task<OptimizelyContentResult> UpdateContentAsync(
         string contentKey,
         string locale,
         string displayName,
         Dictionary<string, object?> properties,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        SaveVersionAsync(contentKey, locale, displayName, properties, languageVersion: false, cancellationToken);
+
+    public Task<OptimizelyContentResult> UpdateLanguageVersionAsync(
+        string contentKey,
+        string locale,
+        string displayName,
+        Dictionary<string, object?> properties,
+        CancellationToken cancellationToken = default) =>
+        SaveVersionAsync(contentKey, locale, displayName, properties, languageVersion: true, cancellationToken);
+
+    public async Task<IReadOnlyList<string>> GetEnabledLocalesAsync(CancellationToken cancellationToken = default)
+    {
+        await EnsureTokenAsync(cancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Get, "locales");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
+        using var response = await _http.SendAsync(request, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+            return [];
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+        var root = doc.RootElement;
+        var items = root.ValueKind == JsonValueKind.Array ? root
+            : root.TryGetProperty("items", out var i) && i.ValueKind == JsonValueKind.Array ? i : default;
+        if (items.ValueKind != JsonValueKind.Array)
+            return [];
+        return items.EnumerateArray()
+            .Where(l => !l.TryGetProperty("isEnabled", out var e) || e.ValueKind != JsonValueKind.False)
+            .Select(l => l.TryGetProperty("key", out var k) ? k.GetString() : null)
+            .OfType<string>()
+            .Where(k => k.Length > 0)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Saves a new version in <paramref name="locale"/>. A language version (<paramref name="languageVersion"/>) only
+    /// carries the localized values: from its own latest version in that locale, never values of another language,
+    /// and the URL segment of the item when the locale has no version yet.
+    /// </summary>
+    private async Task<OptimizelyContentResult> SaveVersionAsync(
+        string contentKey,
+        string locale,
+        string displayName,
+        Dictionary<string, object?> properties,
+        bool languageVersion,
+        CancellationToken cancellationToken)
     {
         await EnsureTokenAsync(cancellationToken);
 
@@ -330,18 +375,28 @@ public sealed class OptimizelyCmsClient : IOptimizelyClient
         // the CMS (properties the mapping does not fill, styles/display settings in "composition", a binding)
         // are kept; the mapped fields below replace their old values.
         var latest = await GetLatestVersionJsonAsync(contentKey, locale, cancellationToken);
+        if (languageVersion && latest is { } inLocale
+            && (!inLocale.TryGetProperty("locale", out var vl) || !string.Equals(vl.GetString(), locale, StringComparison.OrdinalIgnoreCase)))
+            latest = null;
         if (latest is { } current)
         {
             // Only properties the CMS type still has: an old value of a removed property would fail the save.
-            var defined = current.TryGetProperty("contentType", out var ct) && ct.GetString() is { Length: > 0 } typeKey
-                ? await DefinedPropertiesAsync(typeKey, cancellationToken) : null;
+            var typeKey = current.TryGetProperty("contentType", out var ct) ? ct.GetString() : null;
+            var defined = !string.IsNullOrEmpty(typeKey) ? await DefinedPropertiesAsync(typeKey, cancellationToken) : null;
+            var localized = languageVersion && !string.IsNullOrEmpty(typeKey) ? await LocalizedPropertiesAsync(typeKey, cancellationToken) : null;
             if (current.TryGetProperty("properties", out var oldProps) && oldProps.ValueKind == JsonValueKind.Object)
                 foreach (var p in oldProps.EnumerateObject())
-                    if (defined is null || defined.Contains(p.Name))
+                    if ((defined is null || defined.Contains(p.Name)) && (!languageVersion || localized?.Contains(p.Name) == true))
                         props[p.Name] = p.Value.Clone();
             foreach (var name in PreservedVersionFields)
                 if (current.TryGetProperty(name, out var v) && v.ValueKind is not (JsonValueKind.Null or JsonValueKind.Undefined))
                     body[name] = v.Clone();
+        }
+        else if (languageVersion && await GetAnyVersionJsonAsync(contentKey, cancellationToken) is { } other
+                 && other.TryGetProperty("routeSegment", out var segment) && segment.ValueKind == JsonValueKind.String)
+        {
+            // First version in this language: keep the item's URL segment rather than one made from the translated name.
+            body["routeSegment"] = segment.Clone();
         }
 
         foreach (var kv in properties)
@@ -390,6 +445,42 @@ public sealed class OptimizelyCmsClient : IOptimizelyClient
         var names = schema is { Exists: true } ? new HashSet<string>(schema.Properties.Keys, StringComparer.OrdinalIgnoreCase) : null;
         _definedProperties[typeKey] = names;
         return names;
+    }
+
+    private readonly Dictionary<string, HashSet<string>?> _localizedProperties = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Names of the localized properties of a CMS content type (cached for the run); null when the type cannot be read.</summary>
+    private async Task<HashSet<string>?> LocalizedPropertiesAsync(string typeKey, CancellationToken cancellationToken)
+    {
+        if (_localizedProperties.TryGetValue(typeKey, out var cached))
+            return cached;
+        var schema = await GetContentTypeSchemaAsync(typeKey, cancellationToken);
+        var names = schema is { Exists: true }
+            ? new HashSet<string>(schema.Properties.Where(p => p.Value.IsLocalized).Select(p => p.Key), StringComparer.OrdinalIgnoreCase)
+            : null;
+        _localizedProperties[typeKey] = names;
+        return names;
+    }
+
+    /// <summary>Any one version of the item (whatever its locale), or null.</summary>
+    private async Task<JsonElement?> GetAnyVersionJsonAsync(string contentKey, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"content/{contentKey}/versions?pageSize=1");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
+            using var response = await _http.SendAsync(request, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+                return null;
+            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+            if (doc.RootElement.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array
+                && items.GetArrayLength() > 0)
+                return items[0].Clone();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException)
+        {
+        }
+        return null;
     }
 
     /// <summary>The latest version of the item in the locale (or its only version), or null when there is none.</summary>

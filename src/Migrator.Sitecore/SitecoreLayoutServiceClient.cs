@@ -34,6 +34,14 @@ public sealed class SitecoreLayoutServiceClient : ISitecoreClient
             _http.BaseAddress = new Uri(SitecoreHttpFactory.NormalizeBaseUrl(settings.BaseUrl));
     }
 
+    public void UseLanguage(string language)
+    {
+        if (string.IsNullOrWhiteSpace(language) || string.Equals(_settings.Language, language.Trim(), StringComparison.OrdinalIgnoreCase))
+            return;
+        _settings.Language = language.Trim();
+        _cache.Clear(); // cached items hold the field values of the previous language
+    }
+
     public async Task<ConnectionTestResult> TestConnectionAsync(CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(_settings.BaseUrl))

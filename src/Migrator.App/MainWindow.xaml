@@ -37,6 +37,7 @@
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="120" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
               <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -52,24 +53,24 @@
               </Grid.RowDefinitions>
 
               <TextBlock Grid.Row="0" Grid.Column="0" Text="Base URL" VerticalAlignment="Center" />
-              <TextBox Grid.Row="0" Grid.Column="1" x:Name="SitecoreBaseUrl" Margin="0,2"
+              <TextBox Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" x:Name="SitecoreBaseUrl" Margin="0,2"
                        ToolTip="CM host only, e.g. https://cm.mysite.com (no /sitecore suffix)"
                        Text="https://ricoh-production-523860-cm.azurewebsites.net" />
 
               <TextBlock Grid.Row="1" Grid.Column="0" Text="API key" VerticalAlignment="Center" />
-              <TextBox Grid.Row="1" Grid.Column="1" x:Name="SitecoreApiKey" Margin="0,2"
+              <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" x:Name="SitecoreApiKey" Margin="0,2"
                        ToolTip="API Key item ID from /sitecore/system/Settings/Services/API Keys"
                        Text="{}{D7EA8D3E-EB79-4A4C-802B-1A2FF7AAD0D5}" />
 
               <TextBlock Grid.Row="2" Grid.Column="0" Text="API transport" VerticalAlignment="Center" />
-              <ComboBox Grid.Row="2" Grid.Column="1" x:Name="SitecoreTransportCombo" Margin="0,2"
+              <ComboBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" x:Name="SitecoreTransportCombo" Margin="0,2"
                         SelectedIndex="0">
                 <ComboBoxItem Content="Item Service (SSC)" Tag="ItemService" IsSelected="True" />
                 <ComboBoxItem Content="Layout Service (JSS)" Tag="LayoutService" />
               </ComboBox>
 
               <TextBlock Grid.Row="3" Grid.Column="0" Text="Auth mode" VerticalAlignment="Center" />
-              <ComboBox Grid.Row="3" Grid.Column="1" x:Name="SitecoreAuthModeCombo" Margin="0,2"
+              <ComboBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" x:Name="SitecoreAuthModeCombo" Margin="0,2"
                         SelectedIndex="1">
                 <ComboBoxItem Content="API key (sc_apikey)" Tag="ApiKey" />
                 <ComboBoxItem Content="Username/password (SSC login)" Tag="Basic" IsSelected="True" />
@@ -77,7 +78,7 @@
               </ComboBox>
 
               <TextBlock Grid.Row="4" Grid.Column="0" Text="Credentials" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="4" Grid.Column="1" x:Name="SitecoreCredentialsSource" Margin="0,4,0,2"
+              <TextBlock Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" x:Name="SitecoreCredentialsSource" Margin="0,4,0,2"
                          TextWrapping="Wrap" Foreground="#555" FontSize="11"
                          Text="Username and password are read from Config/sitecore.secrets.json." />
 
@@ -86,15 +87,14 @@
 
               <TextBlock Grid.Row="6" Grid.Column="0" Text="Language" VerticalAlignment="Center" />
               <TextBox Grid.Row="6" Grid.Column="1" x:Name="SitecoreLanguage" Margin="0,2" Text="en" />
-
-              <CheckBox Grid.Row="7" Grid.Column="1" x:Name="SitecoreIgnoreSsl"
-                        Content="Ignore SSL errors (local/self-signed CM)" Margin="0,6,0,0" IsChecked="True" />
-
-              <Button Grid.Row="8" Grid.Column="1" Content="Test Sitecore"
-                      HorizontalAlignment="Left" Margin="0,6,0,0" Padding="12,4"
+              <Button Grid.Row="5" Grid.Column="2" Grid.RowSpan="2" Content="Test Sitecore" Width="120"
+                      VerticalAlignment="Center" Margin="10,2,0,2" Padding="8,6"
                       Click="TestSitecore_Click" />
 
-              <TextBlock Grid.Row="9" Grid.Column="1" TextWrapping="Wrap" Foreground="#666" FontSize="11" Margin="0,6,0,0"
+              <CheckBox Grid.Row="7" Grid.Column="1" Grid.ColumnSpan="2" x:Name="SitecoreIgnoreSsl"
+                        Content="Ignore SSL errors (local/self-signed CM)" Margin="0,6,0,0" IsChecked="True" />
+
+              <TextBlock Grid.Row="8" Grid.Column="1" Grid.ColumnSpan="2" TextWrapping="Wrap" Foreground="#666" FontSize="11" Margin="0,6,0,0"
                          Text="Username/password uses SSC /auth/login + cookie. If production blocks that endpoint, CM config is still required." />
             </Grid>
           </GroupBox>
@@ -104,6 +104,7 @@
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="120" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
               <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -114,11 +115,11 @@
               </Grid.RowDefinitions>
 
               <TextBlock Grid.Row="0" Grid.Column="0" Text="API base" VerticalAlignment="Center" />
-              <TextBox Grid.Row="0" Grid.Column="1" x:Name="OptiApiBase"
+              <TextBox Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" x:Name="OptiApiBase"
                        Text="https://api.cms.optimizely.com/v1" Margin="0,2" />
 
               <TextBlock Grid.Row="1" Grid.Column="0" Text="Credentials" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="1" Grid.Column="1" x:Name="OptiCredentialsSource" Margin="0,4,0,2"
+              <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" x:Name="OptiCredentialsSource" Margin="0,4,0,2"
                          TextWrapping="Wrap" Foreground="#555" FontSize="11"
                          Text="Client ID and secret are read from Config/optimizely.secrets.json." />
 
@@ -128,8 +129,8 @@
               <TextBlock Grid.Row="3" Grid.Column="0" Text="Scope" VerticalAlignment="Center" />
               <TextBox Grid.Row="3" Grid.Column="1" x:Name="OptiScope" Text="api:admin" Margin="0,2" />
 
-              <Button Grid.Row="4" Grid.Column="1" Content="Test Optimizely"
-                      HorizontalAlignment="Left" Margin="0,6,0,0" Padding="12,4"
+              <Button Grid.Row="2" Grid.Column="2" Grid.RowSpan="2" Content="Test Optimizely" Width="120"
+                      VerticalAlignment="Center" Margin="10,2,0,2" Padding="8,6"
                       Click="TestOptimizely_Click" />
             </Grid>
           </GroupBox>
@@ -139,6 +140,7 @@
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="120" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
               <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -150,19 +152,19 @@
                 <RowDefinition Height="Auto" />
               </Grid.RowDefinitions>
 
-              <CheckBox Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" x:Name="UseDamCheck" IsChecked="True"
+              <CheckBox Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3" x:Name="UseDamCheck" IsChecked="True"
                         Content="Upload media to DAM first, then reference it from CMS" Margin="0,2,0,4" />
 
               <TextBlock Grid.Row="1" Grid.Column="0" Text="Credentials" VerticalAlignment="Center" />
-              <TextBlock Grid.Row="1" Grid.Column="1" x:Name="DamCredentialsSource" Margin="0,4,0,2"
+              <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" x:Name="DamCredentialsSource" Margin="0,4,0,2"
                          TextWrapping="Wrap" Foreground="#555" FontSize="11"
                          Text="Client ID and secret are read from Config/cmp.secrets.json." />
 
               <TextBlock Grid.Row="2" Grid.Column="0" Text="DAM folder ID" VerticalAlignment="Center" />
-              <TextBox Grid.Row="2" Grid.Column="1" x:Name="DamFolderId" Margin="0,2"
+              <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" x:Name="DamFolderId" Margin="0,2"
                        ToolTip="Starts from folderId in Config/cmp.secrets.json. Change it here to use a different folder for this run. Empty uses the DAM library root." />
 
-              <CheckBox Grid.Row="3" Grid.Column="1" x:Name="DamMirrorFoldersCheck" IsChecked="True" Margin="0,4,0,4"
+              <CheckBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" x:Name="DamMirrorFoldersCheck" IsChecked="True" Margin="0,4,0,4"
                         Content="Mirror Sitecore media library folders under this folder"
                         ToolTip="/sitecore/media library/RA/Files/PDFs/x goes into &lt;folder&gt;/RA/Files/PDFs. Existing folders are reused." />
 
@@ -172,8 +174,8 @@
               <TextBlock Grid.Row="5" Grid.Column="0" Text="GUID field" VerticalAlignment="Center" />
               <TextBox Grid.Row="5" Grid.Column="1" x:Name="DamGuidFieldName" Text="Sitecore GUID" Margin="0,2" />
 
-              <Button Grid.Row="6" Grid.Column="1" Content="Test DAM"
-                      HorizontalAlignment="Left" Margin="0,6,0,0" Padding="12,4"
+              <Button Grid.Row="4" Grid.Column="2" Grid.RowSpan="2" Content="Test DAM" Width="120"
+                      VerticalAlignment="Center" Margin="10,2,0,2" Padding="8,6"
                       Click="TestDam_Click" />
             </Grid>
           </GroupBox>
@@ -191,6 +193,8 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
               </Grid.RowDefinitions>
 
               <TextBlock Grid.Row="0" Grid.Column="0" Text="Sitecore path" VerticalAlignment="Center" />
@@ -198,51 +202,52 @@
                        ToolTip="Item Service: full Sitecore path. Example product folder or a single product item."
                        Text="/sitecore/content/Ricoh/RA/Data/Commerce Items/Office Printing/MFP Colour/418573" Margin="0,2" />
 
-              <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,4,0,2">
-                <CheckBox x:Name="SingleItemOnlyCheck"
+              <TextBlock Grid.Row="1" Grid.Column="0" Text="Scope" VerticalAlignment="Center" Margin="0,6,0,0" />
+              <WrapPanel Grid.Row="1" Grid.Column="1" Margin="0,6,0,0">
+                <CheckBox x:Name="SingleItemOnlyCheck" Margin="0,0,20,4"
                           Content="Single item only (do not migrate children)"
                           ToolTip="When checked, only the Sitecore path item is migrated; descendants are skipped."
                           Checked="SingleItemOnlyCheck_Checked" />
-                <CheckBox x:Name="FirstLevelChildrenCheck"
+                <CheckBox x:Name="FirstLevelChildrenCheck" Margin="0,0,20,4"
                           Content="First level children"
                           ToolTip="When checked, only the direct children of the Sitecore path item are migrated: not the item itself and not deeper descendants."
-                          Checked="FirstLevelChildrenCheck_Checked" Margin="16,0,0,0" />
-                <CheckBox x:Name="DataBlocksInPageFoldersCheck"
+                          Checked="FirstLevelChildrenCheck_Checked" />
+              </WrapPanel>
+
+              <TextBlock Grid.Row="2" Grid.Column="0" Text="Data blocks" VerticalAlignment="Center" Margin="0,4,0,0" />
+              <WrapPanel Grid.Row="2" Grid.Column="1" Margin="0,4,0,0">
+                <CheckBox x:Name="DataBlocksInPageFoldersCheck" Margin="0,0,20,4"
                           Content="Data blocks into page folders"
-                          ToolTip="Migrates only the blocks in the pages' Data folders, as shared blocks. Under the container, a folder chain is made that follows the Sitecore path below the Sitecore path item (e.g. Customer stories / 2016 / 01 / 20 / Westpac), reusing folders that already exist, and each page's blocks go into its folder. Pages and bucket folders are not created or updated. Give the Shared Blocks folder that matches the Sitecore path item as the container; leave 'Container is this page' unticked."
-                          Margin="16,0,0,0" />
-                <CheckBox x:Name="AlsoMigratePagesCheck"
+                          ToolTip="Migrates only the blocks in the pages' Data folders, as shared blocks. Under the container, a folder chain is made that follows the Sitecore path below the Sitecore path item (e.g. Customer stories / 2016 / 01 / 20 / Westpac), reusing folders that already exist, and each page's blocks go into its folder. Pages and bucket folders are not created or updated. Give the Shared Blocks folder that matches the Sitecore path item as the container; leave 'Container is this page' unticked." />
+                <CheckBox x:Name="AlsoMigratePagesCheck" Margin="0,0,20,4"
                           Content="Also migrate the pages"
-                          ToolTip="With 'Data blocks into page folders': also creates or updates the pages and bucket pages below the Sitecore path item, under their Sitecore parent page (which must already be in the CMS). The pages use the shared blocks in the folders; the blocks are not moved. The Sitecore path item itself is not changed."
-                          Margin="16,0,0,0" />
-              </StackPanel>
+                          ToolTip="With 'Data blocks into page folders': also creates or updates the pages and bucket pages below the Sitecore path item, under their Sitecore parent page (which must already be in the CMS). The pages use the shared blocks in the folders; the blocks are not moved. The Sitecore path item itself is not changed." />
+              </WrapPanel>
 
-              <TextBlock Grid.Row="2" Grid.Column="0" Text="Opti container key" VerticalAlignment="Center" />
-              <DockPanel Grid.Row="2" Grid.Column="1">
-                <CheckBox x:Name="SourceIsContainerCheck" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0"
-                          Content="Container is this page"
-                          ToolTip="Check when the container key is the Optimizely page for the Sitecore path item itself (for example an About Ricoh page that already exists). The item is not created again inside it; its sub-pages go directly in it, and it is updated when 'Overwrite existing items' is on." />
-                <TextBox x:Name="OptiContainerKey" Margin="0,2" />
-              </DockPanel>
+              <TextBlock Grid.Row="3" Grid.Column="0" Text="Opti container key" VerticalAlignment="Center" Margin="0,6,0,0" />
+              <TextBox Grid.Row="3" Grid.Column="1" x:Name="OptiContainerKey" Margin="0,8,0,2" />
+              <CheckBox Grid.Row="4" Grid.Column="1" x:Name="SourceIsContainerCheck" Margin="0,2,0,4"
+                        Content="Container is this page"
+                        ToolTip="Check when the container key is the Optimizely page for the Sitecore path item itself (for example an About Ricoh page that already exists). The item is not created again inside it; its sub-pages go directly in it, and it is updated when 'Overwrite existing items' is on." />
 
-              <TextBlock Grid.Row="3" Grid.Column="0" Text="Target label" VerticalAlignment="Center" />
-              <TextBox Grid.Row="3" Grid.Column="1" x:Name="OptiTargetLabel"
+              <TextBlock Grid.Row="5" Grid.Column="0" Text="Target label" VerticalAlignment="Center" />
+              <TextBox Grid.Row="5" Grid.Column="1" x:Name="OptiTargetLabel"
                        Text="(optional label for ID map)" Margin="0,2" />
 
-              <TextBlock Grid.Row="4" Grid.Column="0" Text="Data folder" VerticalAlignment="Center" />
-              <DockPanel Grid.Row="4" Grid.Column="1" Margin="0,2">
+              <TextBlock Grid.Row="6" Grid.Column="0" Text="Data folder" VerticalAlignment="Center" />
+              <DockPanel Grid.Row="6" Grid.Column="1" Margin="0,2">
                 <Button x:Name="ScanPageDataButton" DockPanel.Dock="Right" Content="Scan components" Padding="10,2"
-                        Margin="6,0,0,0" Click="ScanPageData_Click"
+                        Margin="8,0,0,0" Click="ScanPageData_Click"
                         ToolTip="Lists the component templates inside the data folder and the Optimizely type each maps to." />
                 <CheckBox x:Name="ScanSubPagesCheck" DockPanel.Dock="Right" Content="Include sub-pages"
-                          VerticalAlignment="Center" Margin="6,0,0,0"
+                          VerticalAlignment="Center" Margin="8,0,0,0"
                           ToolTip="Also scan the data folders of every page below the Sitecore path." />
                 <TextBox x:Name="PageDataFolderName" Text="Page Data"
                          ToolTip="Data folder name under the Sitecore path (e.g. Page Data or Data), or a full /sitecore/... path to scan only that folder." />
               </DockPanel>
 
-              <TextBlock Grid.Row="5" Grid.Column="0" Text="Skip GUIDs" VerticalAlignment="Top" Margin="0,6,0,0" />
-              <TextBox Grid.Row="5" Grid.Column="1" x:Name="SkipItemIds" Height="56" Margin="0,2"
+              <TextBlock Grid.Row="7" Grid.Column="0" Text="Skip GUIDs" VerticalAlignment="Top" Margin="0,6,0,0" />
+              <TextBox Grid.Row="7" Grid.Column="1" x:Name="SkipItemIds" Height="56" Margin="0,2"
                        AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                        ToolTip="Comma-separated Sitecore item GUIDs. When this box has GUIDs, those items and all of their child items are skipped." />
             </Grid>
@@ -274,6 +279,8 @@
               <CheckBox x:Name="OverwriteExistingCheck" Content="Overwrite existing items" IsChecked="False" Margin="0,4,0,0" />
               <CheckBox x:Name="PublishAfterSaveCheck" Content="Publish after migration" IsChecked="True" Margin="0,4,0,0"
                         ToolTip="Publishes every page and block that was created or updated, at the end of the run. Folders and DAM files are not published." />
+              <CheckBox x:Name="AllLanguagesCheck" Content="All languages (Sitecore languages enabled in the CMS)" IsChecked="False" Margin="0,4,0,0"
+                        ToolTip="Migrates the items in every language they have in Sitecore that is also enabled in the CMS (for example en and th-TH), in one run. The Sitecore language / Opti locale above (usually en) goes first and creates the items; each other language then adds its version to the same CMS items. Only CMS properties marked as localized get their own value per language. Items without a version in a language are left as they are. Languages not enabled in the CMS are listed in the log and left out." />
               <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                 <Button x:Name="MigrateButton" Content="Start migration" Padding="16,6"
                         FontWeight="SemiBold" Click="Migrate_Click" />
