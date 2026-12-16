@@ -8,8 +8,8 @@ using Xunit;
 namespace Migrator.Tests;
 
 /// <summary>
-/// "Find by Product Categories" (Link List Folder) holds Link Lists, each with Links. The CMS StickyLinkList
-/// only takes LinkItem, so the folder became a CMS folder and each Link List its own StickyLinkList block with its links.
+/// "Find by Product Categories" (Link List Folder) holds Link Lists, each with Links. The folder becomes a CMS folder
+/// and each Link List a ProductLinkList block; its links go inline into the block's link collection.
 /// </summary>
 public sealed class LinkListFolderTests : IDisposable
 {
@@ -22,133 +22,125 @@ public sealed class LinkListFolderTests : IDisposable
     private readonly FakeSitecore _sitecore = new();
     private readonly RecordingCms _cms = new();
 
+    public LinkListFolderTests()
+    {
+        // As in the CMS: ProductLinkList.links is a LinkCollection (an array of links).
+        _cms.Schemas["ProductLinkList"] = new OptimizelyTypeSchema
+        {
+            Key = "ProductLinkList",
+            Properties =
+            {
+                ["title"] = new() { Type = "string" },
+                ["links"] = new() { Type = "array", ItemType = "link" }
+            }
+        };
+    }
+
     public void Dispose()
     {
         SqliteConnection.ClearAllPools();
         try { File.Delete(_dbPath); } catch (IOException) { }
     }
 
+    private MigrationOptions Options(string path, bool overwrite = false) => new()
+    {
+        Sitecore = new SitecoreConnectionSettings(),
+        Optimizely = new OptimizelyConnectionSettings(),
+        Paths = new PathSettings { SitecoreSourcePath = path, OptimizelyTargetContainerKey = "downloads" },
+        Mapping = MappingLoader.LoadFromFile(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Config", "mappings", "content-types.json"))),
+        IdMapDatabasePath = _dbPath,
+        DryRun = false,
+        OverwriteExisting = overwrite
+    };
+
+    private void AddList(string list, params string[] links)
+    {
+        _sitecore.AddItem($"{Root}/{list}", "Link List", ListTemplate, new() { ["Title"] = list });
+        foreach (var link in links)
+            _sitecore.AddItem($"{Root}/{list}/{link}", "Link", LinkTemplate,
+                new() { ["Link"] = $"""<link linktype="external" url="https://example.com/{link.ToLowerInvariant()}" text="{link}" />""" });
+    }
+
+    private static List<object> Links(OptimizelyCreateContentRequest block) =>
+        Assert.IsAssignableFrom<System.Collections.IEnumerable>(block.Properties["links"]).Cast<object>().ToList();
+
     [Fact]
-    public async Task Link_list_folder_is_a_folder_with_one_StickyLinkList_block_per_list()
+    public async Task Link_list_folder_is_a_folder_with_one_ProductLinkList_block_per_list()
     {
         _sitecore.AddItem(Root, "Link List Folder", FolderTemplate, new());
-        foreach (var list in new[] { "Office Solutions", "Software" })
-        {
-            _sitecore.AddItem($"{Root}/{list}", "Link List", ListTemplate, new() { ["Title"] = list });
-            _sitecore.AddItem($"{Root}/{list}/Driver", "Link", LinkTemplate, new() { ["Link"] = """<link linktype="external" url="https://example.com/driver" text="Driver" />""" });
-            _sitecore.AddItem($"{Root}/{list}/Manual", "Link", LinkTemplate, new() { ["Link"] = """<link linktype="external" url="https://example.com/manual" text="Manual" />""" });
-        }
+        AddList("Office Solutions", "Driver", "Manual");
+        AddList("Software", "Driver", "Manual");
 
-        var r = await new MigrationEngine(_sitecore, _cms).RunAsync(new MigrationOptions
-        {
-            Sitecore = new SitecoreConnectionSettings(),
-            Optimizely = new OptimizelyConnectionSettings(),
-            Paths = new PathSettings { SitecoreSourcePath = Root, OptimizelyTargetContainerKey = "downloads" },
-            Mapping = MappingLoader.LoadFromFile(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Config", "mappings", "content-types.json"))),
-            IdMapDatabasePath = _dbPath,
-            DryRun = false
-        });
+        var r = await new MigrationEngine(_sitecore, _cms).RunAsync(Options(Root));
 
         Assert.DoesNotContain(r.Items, i => i.Status == MigrationItemStatus.Failed);
         var folder = Assert.Single(_cms.Created, c => c.DisplayName == "Find by Product Categories");
         Assert.Equal("SysContentFolder", folder.ContentType);
-        var lists = _cms.Created.Where(c => c.ContentType == "StickyLinkList").ToList();
+        var lists = _cms.Created.Where(c => c.ContentType == "ProductLinkList").ToList();
         Assert.Equal(["Office Solutions", "Software"], lists.Select(l => l.DisplayName));
         Assert.All(lists, l =>
         {
             Assert.Equal("cms1", l.Container);
-            Assert.Equal(2, Assert.IsAssignableFrom<System.Collections.IEnumerable>(l.Properties["links"]).Cast<object>().Count());
+            Assert.Equal(l.DisplayName, l.Properties["title"]);
+            Assert.Equal(2, Links(l).Count);
         });
+        // The links are inline: no link blocks and no folder per list.
         Assert.DoesNotContain(_cms.Created, c => c.ContentType == "LinkListLink");
-    }
-
-    private Task<MigrationRunResult> RunListAsync(params string[] allowed)
-    {
-        _cms.Schemas["StickyLinkList"] = new Migrator.Core.Abstractions.OptimizelyTypeSchema
-        {
-            Key = "StickyLinkList",
-            Properties = { ["links"] = new() { Type = "array", ItemType = "content", AllowedTypes = [.. allowed] } }
-        };
-        _sitecore.AddItem(Root + "/Software", "Link List", ListTemplate, new() { ["Title"] = "Software" });
-        _sitecore.AddItem(Root + "/Software/Driver", "Link", LinkTemplate, new() { ["Link"] = """<link linktype="external" url="https://example.com/driver" text="Driver" />""" });
-        return new MigrationEngine(_sitecore, _cms).RunAsync(new MigrationOptions
-        {
-            Sitecore = new SitecoreConnectionSettings(),
-            Optimizely = new OptimizelyConnectionSettings(),
-            Paths = new PathSettings { SitecoreSourcePath = Root + "/Software", OptimizelyTargetContainerKey = "downloads" },
-            Mapping = MappingLoader.LoadFromFile(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Config", "mappings", "content-types.json"))),
-            IdMapDatabasePath = _dbPath,
-            DryRun = false
-        });
+        Assert.Single(_cms.Created, c => c.ContentType == "SysContentFolder");
     }
 
     [Fact]
-    public async Task Links_in_a_CMS_content_area_are_shared_blocks_in_a_folder_named_after_the_list()
+    public async Task Links_are_plain_link_values_in_Sitecore_order()
     {
-        var r = await RunListAsync("LinkListLink", "LinkItem");
+        AddList("Software", "Driver", "Manual");
+
+        var r = await new MigrationEngine(_sitecore, _cms).RunAsync(Options(Root + "/Software"));
 
         Assert.DoesNotContain(r.Items, i => i.Status == MigrationItemStatus.Failed);
-        var list = Assert.Single(_cms.Created, c => c.ContentType == "StickyLinkList");
+        var list = Assert.Single(_cms.Created, c => c.ContentType == "ProductLinkList");
         Assert.Equal("downloads", list.Container);
-        var listKey = $"cms{_cms.Created.IndexOf(list) + 1}";
-
-        // A folder named after the list, next to it, holds the link as a block of its own.
-        var folder = Assert.Single(_cms.Created, c => c.ContentType == "SysContentFolder");
-        Assert.Equal("Software", folder.DisplayName);
-        Assert.Equal("downloads", folder.Container);
-        Assert.True(folder.IsFolder);
-        var folderKey = $"cms{_cms.Created.IndexOf(folder) + 1}";
-        var link = Assert.Single(_cms.Created, c => c.ContentType == "LinkListLink");
-        Assert.Equal(folderKey, link.Container);
-        Assert.Equal("Driver", link.DisplayName);
-        Assert.NotNull(link.Properties["link"]);
-        var linkKey = $"cms{_cms.Created.IndexOf(link) + 1}";
-
-        // The list is saved first (the link does not exist yet) and gets the reference in Pass C.
-        var patched = Assert.Single(_cms.Updated, u => u.Key == listKey);
-        var entry = Assert.IsAssignableFrom<IReadOnlyDictionary<string, object?>>(
-            Assert.Single(Assert.IsAssignableFrom<System.Collections.IEnumerable>(patched.Properties["links"]).Cast<object>()));
-        Assert.Equal($"cms://content/{linkKey}", entry["reference"]);
-        Assert.Equal(["reference"], entry.Keys);
-        Assert.Contains(r.Items, i => i.TemplateName == "Link" && i.Status == MigrationItemStatus.Created);
+        var links = Links(list);
+        Assert.Equal(2, links.Count);
+        // Each entry is the link itself, not a block wrapper with contentType/properties.
+        Assert.All(links, l =>
+        {
+            var d = Assert.IsAssignableFrom<IReadOnlyDictionary<string, object?>>(l);
+            Assert.False(d.ContainsKey("properties"));
+            Assert.False(d.ContainsKey("contentType"));
+        });
+        var json = System.Text.Json.JsonSerializer.Serialize(links);
+        Assert.True(json.IndexOf("example.com/driver", StringComparison.Ordinal) < json.IndexOf("example.com/manual", StringComparison.Ordinal));
+        Assert.Contains(r.Items, i => i.TemplateName == "Link List" && i.Message!.Contains("links: 2 link(s)"));
     }
 
     [Fact]
-    public async Task Second_run_reuses_the_folder_and_the_link_blocks()
+    public async Task Second_run_updates_the_same_block_without_creating_anything()
     {
         _cms.ListCreatedChildren = true;
-        await RunListAsync("LinkListLink");
+        AddList("Software", "Driver");
+        await new MigrationEngine(_sitecore, _cms).RunAsync(Options(Root + "/Software"));
         var createdFirst = _cms.Created.Count;
         _cms.Updated.Clear();
 
-        var r = await new MigrationEngine(_sitecore, _cms).RunAsync(new MigrationOptions
-        {
-            Sitecore = new SitecoreConnectionSettings(),
-            Optimizely = new OptimizelyConnectionSettings(),
-            Paths = new PathSettings { SitecoreSourcePath = Root + "/Software", OptimizelyTargetContainerKey = "downloads" },
-            Mapping = MappingLoader.LoadFromFile(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Config", "mappings", "content-types.json"))),
-            IdMapDatabasePath = _dbPath,
-            DryRun = false,
-            OverwriteExisting = true
-        });
+        var r = await new MigrationEngine(_sitecore, _cms).RunAsync(Options(Root + "/Software", overwrite: true));
 
         Assert.DoesNotContain(r.Items, i => i.Status == MigrationItemStatus.Failed);
-        Assert.Equal(createdFirst, _cms.Created.Count); // the folder and the link block are reused
-        var list = _cms.Updated.First(u => u.Properties.ContainsKey("links"));
-        var entry = Assert.IsAssignableFrom<IReadOnlyDictionary<string, object?>>(
-            Assert.Single(Assert.IsAssignableFrom<System.Collections.IEnumerable>(list.Properties["links"]).Cast<object>()));
-        Assert.StartsWith("cms://content/", (string)entry["reference"]!);
+        Assert.Equal(createdFirst, _cms.Created.Count);
+        var updated = _cms.Updated.First(u => u.Properties.ContainsKey("links"));
+        Assert.Single(Assert.IsAssignableFrom<System.Collections.IEnumerable>(updated.Properties["links"]).Cast<object>());
     }
 
     [Fact]
-    public async Task Link_type_the_CMS_list_does_not_allow_is_left_out_and_the_list_is_still_saved()
+    public async Task Link_without_a_value_is_left_out_and_the_list_is_still_saved()
     {
-        var r = await RunListAsync("LinkItem");
+        AddList("Software", "Driver");
+        _sitecore.AddItem($"{Root}/Software/Empty", "Link", LinkTemplate, new() { ["Link"] = "" });
 
-        var item = Assert.Single(r.Items, i => i.TemplateName == "Link List" && i.Status != MigrationItemStatus.Skipped);
+        var r = await new MigrationEngine(_sitecore, _cms).RunAsync(Options(Root + "/Software"));
+
+        var item = Assert.Single(r.Items, i => i.TemplateName == "Link List");
         Assert.Equal(MigrationItemStatus.Created, item.Status);
-        Assert.Contains("the CMS list only allows LinkItem: Driver (LinkListLink)", item.Message);
-        var list = Assert.Single(_cms.Created, c => c.ContentType == "StickyLinkList");
-        Assert.True(!list.Properties.TryGetValue("links", out var links) || links is null || !((System.Collections.IEnumerable)links).Cast<object>().Any());
+        Assert.Contains("no link value, left out: Empty", item.Message);
+        Assert.Single(Links(Assert.Single(_cms.Created, c => c.ContentType == "ProductLinkList")));
     }
 }

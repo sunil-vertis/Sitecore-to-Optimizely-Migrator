@@ -249,6 +249,11 @@ public sealed class RecordingCms : IOptimizelyClient
 
     public Task<OptimizelyChildItem?> GetItemAsync(string contentKey, string locale, CancellationToken cancellationToken = default) =>
         Task.FromResult(Items.TryGetValue(contentKey, out var i) ? i : null);
+
+    /// <summary>Content type of existing CMS items (key → type).</summary>
+    public Dictionary<string, string> ContentTypes { get; } = new();
+    public Task<string?> GetContentTypeAsync(string contentKey, CancellationToken cancellationToken = default) =>
+        Task.FromResult(ContentTypes.TryGetValue(contentKey, out var t) ? t : null);
     public Task<bool> TestConnectionAsync(CancellationToken cancellationToken = default) => Task.FromResult(true);
 
     /// <summary>Languages enabled in the CMS.</summary>
