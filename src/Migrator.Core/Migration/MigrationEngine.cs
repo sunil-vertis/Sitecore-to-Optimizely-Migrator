@@ -1990,6 +1990,7 @@ public sealed class MigrationEngine
         var notAllowed = new List<string>();
         var linkCollection = string.Equals(property?.ItemType, "link", StringComparison.OrdinalIgnoreCase);
         var emptyLinks = new List<string>();
+        var reshaped = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
 
         // A content area of a block: the children are shared blocks in a folder named after the block, and the
         // list holds references to them. Children not in the CMS yet are added by Pass C once they are created.
@@ -2046,7 +2047,9 @@ public sealed class MigrationEngine
 
             var full = await GetFullItemAsync(child, cancellationToken);
             var props = await BuildPropertiesAsync(full, map, index, idMap, options, cancellationToken, notes: null, includeLayout: false);
-            var wrapped = props.ToDictionary(kv => kv.Key, kv => (object?)new Dictionary<string, object?> { ["value"] = kv.Value });
+            if (typed)
+                await ShapeToItemTypeAsync(props, property, map.OptimizelyContentType, reshaped, cancellationToken);
+            var wrapped =props.ToDictionary(kv => kv.Key, kv => (object?)new Dictionary<string, object?> { ["value"] = kv.Value });
             entries.Add(typed
                 ? new Dictionary<string, object?> { ["properties"] = wrapped }
                 : new Dictionary<string, object?>
@@ -2059,6 +2062,7 @@ public sealed class MigrationEngine
 
         notes?.Add($"{fieldMap.Optimizely}: {entries.Count} {(linkCollection ? "link(s)" : "child item(s)")}" +
                    (emptyLinks.Count > 0 ? $"; no link value, left out: {string.Join(", ", emptyLinks)}" : "") +
+                   (reshaped.Count > 0 ? $"; as {property!.ItemContentType}: {string.Join(", ", reshaped)}" : "") +
                    (shared ? $" as shared blocks in folder '{NameOf(parent)}'" : "") +
                    (pending > 0 ? $"; {pending} created in that folder and added after this item (Pass C)" : "") +
                    (notMapped.Count > 0 ? $"; not mapped, left out: {string.Join(", ", notMapped)}" : "") +
@@ -2066,6 +2070,37 @@ public sealed class MigrationEngine
                    (notAllowed.Count > 0 ? $"; left out, the CMS list only allows {string.Join(", ", property!.AllowedTypes)}: {string.Join(", ", notAllowed)}" : "") +
                    ".");
         return entries;
+    }
+
+    /// <summary>
+    /// A list whose items must be one block type (e.g. CarouselBanner.slides = CarouselBannerSlide) can hold Sitecore
+    /// children mapped to another type (Carousel Slide → CarouselSlide). Their values are fitted to the list's type:
+    /// properties it does not have are left out, and rich text going into a plain string property becomes its HTML.
+    /// </summary>
+    private async Task ShapeToItemTypeAsync(
+        Dictionary<string, object?> props, OptimizelyPropertySchema? list, string childType,
+        ISet<string> changes, CancellationToken cancellationToken)
+    {
+        if (list?.ItemContentType is not { Length: > 0 } itemType
+            || string.Equals(itemType, childType, StringComparison.OrdinalIgnoreCase)
+            || await CmsSchemaAsync(itemType, cancellationToken) is not { Properties.Count: > 0 } schema)
+            return;
+
+        foreach (var name in props.Keys.ToList())
+        {
+            var target = schema.Properties.FirstOrDefault(p => string.Equals(p.Key, name, StringComparison.OrdinalIgnoreCase));
+            if (target.Value is null)
+            {
+                props.Remove(name);
+                changes.Add($"left out {name}");
+            }
+            else if (string.Equals(target.Value.Type, "string", StringComparison.OrdinalIgnoreCase)
+                     && props[name] is IDictionary<string, object?> rich && rich.TryGetValue("html", out var html))
+            {
+                props[name] = html?.ToString();
+                changes.Add($"{name} as text");
+            }
+        }
     }
 
     /// <summary>selectedComponents: the items selected in a Multilist/Treelist field, in field order.</summary>

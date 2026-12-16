@@ -272,6 +272,7 @@ public sealed class OptimizelyCmsClient : IOptimizelyClient
                     Type = type,
                     AllowedTypes = allowed,
                     ItemType = type == "array" && holder.TryGetProperty("type", out var it) ? it.GetString() : null,
+                    ItemContentType = type == "array" && holder.TryGetProperty("contentType", out var ict) && ict.ValueKind == JsonValueKind.String ? ict.GetString() : null,
                     IsLocalized = p.Value.TryGetProperty("isLocalized", out var loc) && loc.ValueKind == JsonValueKind.True,
                     Choices = p.Value.TryGetProperty("enum", out var en) && en.ValueKind == JsonValueKind.Array
                         ? en.EnumerateArray().Select(e => e.ValueKind == JsonValueKind.Object && e.TryGetProperty("value", out var ev) ? ev.ToString() : e.ToString()).ToList()

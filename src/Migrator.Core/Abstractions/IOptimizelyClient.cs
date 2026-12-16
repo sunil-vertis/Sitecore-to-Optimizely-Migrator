@@ -56,6 +56,8 @@ public sealed class OptimizelyPropertySchema
     /// <summary>For an array: the type of its items ("content" = any block with its own contentType,
     /// "component" = one fixed block type).</summary>
     public string? ItemType { get; init; }
+    /// <summary>For an array of "component": the one block type its items must be (items.contentType), when set.</summary>
+    public string? ItemContentType { get; init; }
     /// <summary>Dropdown (selectOne) options of the property; empty when it is not a dropdown.</summary>
     public List<string> Choices { get; init; } = [];
     /// <summary>True when the property has its own value per language; otherwise one value is shared by all languages.</summary>
