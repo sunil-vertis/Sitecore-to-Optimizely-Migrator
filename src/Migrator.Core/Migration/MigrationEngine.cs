@@ -1719,10 +1719,12 @@ public sealed class MigrationEngine
         else if (string.Equals(property?.ItemType, "component", StringComparison.OrdinalIgnoreCase))
             typed = true;
         var notAllowed = new List<string>();
+        var linkCollection = string.Equals(property?.ItemType, "link", StringComparison.OrdinalIgnoreCase);
+        var emptyLinks = new List<string>();
 
         // A content area of a block: the children are shared blocks in a folder named after the block, and the
         // list holds references to them. Children not in the CMS yet are added by Pass C once they are created.
-        var shared = !selected && await SharedChildListAsync(parent, index, cancellationToken) is not null;
+        var shared = !selected && !linkCollection && await SharedChildListAsync(parent, index, cancellationToken) is not null;
         var pending = 0;
 
         foreach (var child in selected
@@ -1749,6 +1751,20 @@ public sealed class MigrationEngine
                 continue;
             }
 
+            if (linkCollection)
+            {
+                // A link collection holds plain links: each child gives the value of its link field.
+                var linkField = map.Fields.FirstOrDefault(f => string.Equals(f.Kind, "link", StringComparison.OrdinalIgnoreCase));
+                var linkItem = await GetFullItemAsync(child, cancellationToken);
+                var linkProps = linkField is null ? null
+                    : await BuildPropertiesAsync(linkItem, map, index, idMap, options, cancellationToken, notes: null, includeLayout: false);
+                if (linkField is not null && linkProps!.TryGetValue(linkField.Optimizely, out var linkValue) && linkValue is not null)
+                    entries.Add(linkValue);
+                else
+                    emptyLinks.Add(child.Name);
+                continue;
+            }
+
             if (shared)
             {
                 var childKey = idMap.GetOptimizelyKey(child.Id);
@@ -1772,7 +1788,8 @@ public sealed class MigrationEngine
                 });
         }
 
-        notes?.Add($"{fieldMap.Optimizely}: {entries.Count} child item(s)" +
+        notes?.Add($"{fieldMap.Optimizely}: {entries.Count} {(linkCollection ? "link(s)" : "child item(s)")}" +
+                   (emptyLinks.Count > 0 ? $"; no link value, left out: {string.Join(", ", emptyLinks)}" : "") +
                    (shared ? $" as shared blocks in folder '{NameOf(parent)}'" : "") +
                    (pending > 0 ? $"; {pending} created in that folder and added after this item (Pass C)" : "") +
                    (notMapped.Count > 0 ? $"; not mapped, left out: {string.Join(", ", notMapped)}" : "") +
