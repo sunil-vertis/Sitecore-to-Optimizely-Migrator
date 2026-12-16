@@ -1,0 +1,77 @@
+0d89900abf174d1ea2d6ebf5ebbcdc1b | Banner With Text Panel | /Data/Banner With Text Panel | lost: backgroundColourStyle | prev by sunilreddy@vertis.digital 2026-12-14T05:51
+d3dc504e695346939d78e4b3429cf585 | Callout Text | /Data/Callout Text | lost: alignment,fontColor | prev by sunilreddy@vertis.digital 2026-12-14T06:23
+54a0d33378734216a06372d87451d1e7 | Card Why Ricoh | /Data/Card Why Ricoh | lost: borderColour,backgroundColourStyle | prev by sunilreddy@vertis.digital 2026-12-14T07:23
+4ef2c91bdc2a458e927911cdde660a11 | Main Heading | /Data/Main Heading | lost: barcolor,BarVisible | prev by sunilreddy@vertis.digital 2026-12-14T06:32
+89c7746e88304680a0e7ec3c83ec1c9e | Main Heading | /Data/Main Heading 02 | lost: barcolor,BarVisible | prev by sunilreddy@vertis.digital 2026-12-14T07:01
+e434fb427c064badb70106ded274caa3 | Link List | /Data/Sticky Link List | lost: fontColor | prev by sunilreddy@vertis.digital 2026-12-14T05:35
+cd23790d9db74f69a218af70e62f4df2 | Banner With Text Panel | /business-applications/Data/Banner With Text Panel | lost: backgroundColourStyle | prev by sunilreddy@vertis.digital 2026-12-14T07:42
+5542c129471949eb814010fa63be3819 | Callout Text | /business-applications/Data/Callout Text | lost: alignment,fontColor | prev by sunilreddy@vertis.digital 2026-12-14T08:38
+a7a910fe0c6e47a5b3dca9c44472ede7 | Card Why Ricoh | /business-applications/Data/Card Why Ricoh | lost: borderColour,backgroundColourStyle | prev by sunilreddy@vertis.digital 2026-12-14T09:05
+fa9915fe80e74609a1e5e39eee08e415 | Main Heading | /business-applications/Data/Connect On-Premises and Cloud-Based Applications | lost: barcolor,BarVisible | prev by sunilreddy@vertis.digital 2026-12-14T08:45
+e2a1f7c7eeb44f0598f5aed5bf811f0c | Main Heading | /business-applications/Data/Main Heading | lost: barcolor,BarVisible | prev by sunilreddy@vertis.digital 2026-12-14T08:36
+aef3a6b4f7ab4c0baae2af29d54363b3 | Link List | /business-applications/Data/Sticky Link List | lost: fontColor | prev by sunilreddy@vertis.digital 2026-12-14T07:42
+4fc2cebc562e4131a90bb8ec4e65afea | Main Heading | /business-applications/Data/Transform Your Business Operations with Ricoh | lost: barcolor,BarVisible | prev by sunilreddy@vertis.digital 2026-12-14T09:01
+2dd82bf7d5a24e40907fcfad6d01d9f4 | Banner With Text Panel | /Content and Collaboration/Data/Banner With Text Panel | lost: backgroundColourStyle | prev by mohan@vertis.digital 2026-12-14T11:12
+17f02b8aebc04377b7e74d295c1b5025 | Callout Text | /Content and Collaboration/Data/Callout Text | lost: alignment,fontColor | prev by sunilreddy@vertis.digital 2026-12-14T11:52
+a13c73cad4f54214aef3b755272fb0b0 | Card Why Ricoh | /Content and Collaboration/Data/Card Why Ricoh | lost: borderColour | prev by sunilreddy@vertis.digital 2026-12-14T12:45
+45cb7d8bcd824ee9b8a25106120c9dfd | Main Heading | /Content and Collaboration/Data/Main Heading | lost: barcolor,BarVisible | prev by sunilreddy@vertis.digital 2026-12-14T11:51
+08e52de49e8c4873aa373e5277c2e9e2 | Link List | /Content and Collaboration/Data/Sticky Link List | lost: fontColor | prev by mohan@vertis.digital 2026-12-14T11:20
+2620207b849e446cb6f84ed52c78ce6c | Main Heading | /Content and Collaboration/Data/Transform Your Business Operations with Ricoh | lost: barcolor,BarVisible | prev by sunilreddy@vertis.digital 2026-12-14T12:43
+17b78001be42419aa1de8453344f64a6 | Banner With Text Panel | /process-automation/Data/Banner With Text Panel | lost: backgroundColourStyle | prev by mohan@vertis.digital 2026-12-14T11:58
+d8d0bdd6dfb74054a122223c3babb3e8 | Callout Text | /process-automation/Data/Callout Text | lost: alignment,fontColor | prev by sunilreddy@vertis.digital 2026-12-14T14:50
+a3f962bc85484b3babdd7e87a08bffba | Card Why Ricoh | /process-automation/Data/Card Why Ricoh | lost: borderColour | prev by sunilreddy@vertis.digital 2026-12-14T15:06
+dab6e7c6985f49a29ecf46cc2e7165c9 | Main Heading | /process-automation/Data/Main Heading | lost: barcolor,BarVisible,marginBottom | prev by sunilreddy@vertis.digital 2026-12-14T14:47
+46cbf0c5dc454adfb6f8b456ab776b98 | Text | /process-automation/Data/Ricoh provides a comprehensive set of tools | lost: richTextStyle | prev by sunilreddy@vertis.digital 2026-12-14T14:53
+1c1deb53797c4247961ea4f80869cfd8 | Main Heading | /process-automation/Data/Transform Your Business Operations with Ricoh | lost: barcolor,BarVisible,marginBottom | prev by sunilreddy@vertis.digital 2026-12-14T15:04
+d2aac0c21a73420186f46c21f115a885 | Card Why Ricoh | /business-applications/e-Invoicing/Data/Automate Supplier Invoice Handling | lost: borderColour | prev by sunilreddy@vertis.digital 2026-12-14T09:51
+89ccba1adddc40de8e4d5aef86db9045 | Banner With Text Panel | /business-applications/e-Invoicing/Data/Banner With Text Panel | lost: backgroundColourStyle | prev by sunilreddy@vertis.digital 2026-12-14T09:49
+78f3e806328b4ba9a1eeeab7d40e617a | Card Why Ricoh | /business-applications/e-Invoicing/Data/Card Why Ricoh | lost: borderColour | prev by sunilreddy@vertis.digital 2026-12-14T09:56
+8d4589deafda4196ab78d1106400c9e1 | Text | /business-applications/e-Invoicing/Data/e-Invoicing AP Automation Add-ons title | lost: richTextStyle | prev by sunilreddy@vertis.digital 2026-12-14T09:53
+9de07c134d794d7ebb1c6ec75e43edae | Main Heading | /business-applications/e-Invoicing/Data/Main Heading | lost: barcolor,BarVisible | prev by sunilreddy@vertis.digital 2026-12-14T09:24
+2dae2312014a4e55bb8be19c8b4a16d1 | Main Heading | /business-applications/e-Invoicing/Data/Main Heading 02 | lost: barcolor,BarVisible | prev by sunilreddy@vertis.digital 2026-12-14T09:28
+2bdf97d19455407ea13bfaf6c3b55772 | Text | /business-applications/e-Invoicing/Data/Ricoh provides a comprehensive set of tools | lost: richTextStyle | prev by sunilreddy@vertis.digital 2026-12-14T09:32
+3d06344c529f422d8c0545b657430768 | Banner With Text Panel | /business-applications/Microsoft Business Applications/Data/Banner With Text Panel | lost: backgroundColourStyle | prev by sunilreddy@vertis.digital 2026-12-14T10:00
+f2720c39f3ee43d589d6043330dc8f9c | Card Why Ricoh | /business-applications/Microsoft Business Applications/Data/Card Why Ricoh | lost: borderColour | prev by sunilreddy@vertis.digital 2026-12-14T10:35
+740c5562c12249c098363b20798c5608 | Main Heading | /business-applications/Microsoft Business Applications/Data/Main Heading | lost: barcolor,BarVisible,marginBottom | prev by sunilreddy@vertis.digital 2026-12-14T10:24
+59448c5a989847f983d1d6116d4faf2c | Main Heading | /business-applications/Microsoft Business Applications/Data/Main Heading 02 | lost: barcolor,BarVisible,marginTop,marginBottom | prev by sunilreddy@vertis.digital 2026-12-14T10:32
+cd8d4b3e933d4bbe8b41d8a970ae0bb3 | Main Heading | /business-applications/Microsoft Business Applications/Data/Microsoft Power Automate | lost: barcolor,BarVisible,marginBottom | prev by sunilreddy@vertis.digital 2026-12-14T10:24
+09bd77ded7c54121bb8e7d6762b6a061 | Main Heading | /business-applications/Microsoft Business Applications/Data/Microsoft Power BI title | lost: barcolor,BarVisible,marginBottom | prev by sunilreddy@vertis.digital 2026-12-14T10:23
+b5ed219c16554ff2840de08e3e5b2126 | Text | /business-applications/Microsoft Business Applications/Data/Unlock Collaboration Image | lost: richTextStyle | prev by sunilreddy@vertis.digital 2026-12-14T10:06
+393f6b9f831b4cf781fb2e95b3b68425 | Card Why Ricoh | /business-applications/Mobile Applications/Data/Card Why Ricoh | lost: borderColour | prev by sunilreddy@vertis.digital 2026-12-14T11:11
+9516787e5ebf4ca8947be992474525a0 | Main Heading | /business-applications/Mobile Applications/Data/Main Heading | lost: barcolor,BarVisible | prev by sunilreddy@vertis.digital 2026-12-14T10:45
+6477deda202d4811be7916e0e4958ff9 | Link List | /business-applications/Mobile Applications/Data/Sticky Link List | lost: fontColor | prev by sunilreddy@vertis.digital 2026-12-14T10:43
+ab90447c25e543f3b1dda21da999a15b | Text | /business-applications/Mobile Applications/Data/Why Create A Mobile Application text | lost: richTextStyle | prev by sunilreddy@vertis.digital 2026-12-14T11:08
+384ff21559614e428a3b1ae886be825a | Banner With Text Panel | /business-applications/Procure-to-Pay/Data/Banner With Text Panel | lost: backgroundColourStyle | prev by sunilreddy@vertis.digital 2026-12-14T11:15
+8d3bb2d8617e4efe8b4bfbbd14b29497 | Card Why Ricoh | /business-applications/Procure-to-Pay/Data/Card Benefits of Procure-to-Pay | lost: borderColour | prev by sunilreddy@vertis.digital 2026-12-14T11:41
+45d86f6b898d4b349d687d1f9f56d172 | Card Why Ricoh | /business-applications/Procure-to-Pay/Data/Card Why Ricoh | lost: borderColour | prev by sunilreddy@vertis.digital 2026-12-14T11:46
+e72e0a6bfc2c4233b0a3b204bf444b7e | Main Heading | /business-applications/Procure-to-Pay/Data/Main Heading | lost: barcolor,BarVisible | prev by sunilreddy@vertis.digital 2026-12-14T11:19
+dac7c671d1f34fe58aa44fe9ff0ea2ff | Main Heading | /business-applications/Procure-to-Pay/Data/Main Heading 02 | lost: barcolor,BarVisible,marginBottom | prev by sunilreddy@vertis.digital 2026-12-14T11:27
+73d1f23860c94ae8881be8f829c38677 | Text | /business-applications/Procure-to-Pay/Data/Quotes author | lost: richTextStyle | prev by sunilreddy@vertis.digital 2026-12-14T11:24
+8ca846ee0e1b4c59add1f8266625ae9e | Link List | /business-applications/Procure-to-Pay/Data/Sticky Link List | lost: fontColor | prev by sunilreddy@vertis.digital 2026-12-14T11:16
+c7dcd2db2b8e44ecaef514f4711131d0 | Card Why Ricoh | /Content and Collaboration/Content Services/Data/Card Why Ricoh | lost: borderColour | prev by sunilreddy@vertis.digital 2026-12-14T13:04
+1139f24a5747499f943e2f66886d086d | Link List | /Content and Collaboration/Content Services/Data/Sticky Link List | lost: fontColor | prev by mohan@vertis.digital 2026-12-14T11:27
+2cf2a95c9cc047548035d3aa93b72778 | Card Why Ricoh | /Content and Collaboration/Intelligent Capture/Data/Card Why Ricoh | lost: borderColour | prev by sunilreddy@vertis.digital 2026-12-14T13:30
+979172740e594dbf98935ec7475b8067 | Main Heading | /Content and Collaboration/Intelligent Capture/Data/Main Heading | lost: barcolor,BarVisible,marginBottom | prev by sunilreddy@vertis.digital 2026-12-14T13:16
+23f852bb2e0d41c2818910b27d18639a | Main Heading | /Content and Collaboration/Intelligent Capture/Data/Main Heading 02 | lost: barcolor,BarVisible,marginBottom | prev by sunilreddy@vertis.digital 2026-12-14T13:21
+e49ce5bb9af04956868ca854e65e9152 | Text | /Content and Collaboration/Intelligent Capture/Data/Ricoh Abbyy Desktop Image | lost: richTextStyle | prev by sunilreddy@vertis.digital 2026-12-14T13:31
+b0fa4db99f0a4563bf79a03fa9863d83 | Banner With Text Panel | /Content and Collaboration/Intranet and Teams/Data/Banner With Text Panel | lost: backgroundColourStyle | prev by mohan@vertis.digital 2026-12-14T11:44
+184b9b7e6eb044629a9fad89faefc316 | Card Why Ricoh | /Content and Collaboration/Intranet and Teams/Data/Card Why Ricoh | lost: borderColour | prev by sunilreddy@vertis.digital 2026-12-14T13:59
+3d84b3e5e4f3408a9fad91af378c4b2d | Main Heading | /Content and Collaboration/Intranet and Teams/Data/Main Heading | lost: barcolor,BarVisible | prev by sunilreddy@vertis.digital 2026-12-14T13:44
+30b444f10de947cdbdb5ea7f82d74008 | Link List | /Content and Collaboration/Intranet and Teams/Data/Sticky Link List | lost: fontColor | prev by mohan@vertis.digital 2026-12-14T11:46
+6f2fd1768e464638a5c49f922281593d | Main Heading | /Content and Collaboration/Intranet and Teams/Data/Transform Your Business Operations with Ricoh | lost: barcolor,BarVisible | prev by sunilreddy@vertis.digital 2026-12-14T13:56
+08d2d4ceb9e347dfbf42f9ab99e4e67d | Banner With Text Panel | /Content and Collaboration/Records Management/Data/Banner With Text Panel | lost: backgroundColourStyle | prev by sunilreddy@vertis.digital 2026-12-14T14:45
+1a423da2869941e9b713a5c022a59d64 | Card Why Ricoh | /Content and Collaboration/Records Management/Data/Card Why Ricoh | lost: borderColour | prev by sunilreddy@vertis.digital 2026-12-14T14:29
+b737aa8800f04a93a1c4492b6a163c89 | Text | /Content and Collaboration/Records Management/Data/Laserfiche Records Management subtitle | lost: richTextStyle | prev by sunilreddy@vertis.digital 2026-12-14T14:13
+2b2641215df14c9b8618516c6a6082dd | Link List | /Content and Collaboration/Records Management/Data/Sticky Link List | lost: fontColor | prev by mohan@vertis.digital 2026-12-14T11:54
+cc6dee925f45499f8a397bedcd5767e7 | Text | /process-automation/Digital Forms and Workflow/Data/A robot FTE works at least 20 hours per day | lost: richTextStyle | prev by sunilreddy@vertis.digital 2026-12-14T15:26
+06a322e75a014af79ccebafd5a0907c5 | Card Why Ricoh | /process-automation/Digital Forms and Workflow/Data/Card Why Ricoh | lost: borderColour | prev by sunilreddy@vertis.digital 2026-12-14T15:41
+00b70f80da2b4366aec2bb2d754f4fdf | Main Heading | /process-automation/Digital Forms and Workflow/Data/Main Heading | lost: barcolor,BarVisible | prev by sunilreddy@vertis.digital 2026-12-14T15:20
+d54e00bb489447d6a22a61a1aeccdd46 | Main Heading | /process-automation/Digital Forms and Workflow/Data/Main Heading 02 | lost: barcolor,BarVisible,positions | prev by sunilreddy@vertis.digital 2026-12-14T15:37
+379b7acbe0ec441daaa38e787ec4fa6a | Text | /process-automation/Digital Forms and Workflow/Data/Transform your business operations | lost: richTextStyle | prev by sunilreddy@vertis.digital 2026-12-14T15:26
+20a2a0d3c8f14a788c8a63679be610d4 | Main Heading | /process-automation/Digital Forms and Workflow/Data/Transform Your Business Operations with Ricoh | lost: barcolor,BarVisible,marginBottom | prev by sunilreddy@vertis.digital 2026-12-14T15:27
+007ff85eed91470c8d02673412608797 | Main Heading | /process-automation/Digital Forms and Workflow/Data/Unlock the Power of Digital Forms heading | lost: barcolor,BarVisible,marginBottom | prev by sunilreddy@vertis.digital 2026-12-14T15:24
+41cfcee030ae451b9f6b2c7d65ec2f91 | Card Why Ricoh | /process-automation/Process Discovery and Mapping/Data/Card Why Ricoh | lost: borderColour | prev by sunilreddy@vertis.digital 2026-12-15T04:34
+34ab28e13b6c4c62bf3d31d949e46afd | Main Heading | /process-automation/Process Discovery and Mapping/Data/Main Heading 02 | lost: barcolor,BarVisible,marginBottom | prev by sunilreddy@vertis.digital 2026-12-15T04:33
+9ae58f9efe14461d9087322d3617f03b | Main Heading | /process-automation/Process Discovery and Mapping/Data/Process Mapping | lost: barcolor,BarVisible,marginBottom | prev by sunilreddy@vertis.digital 2026-12-15T04:26
+fcd398f5398e474d9453e29a70c4b0a4 | Card Why Ricoh | /process-automation/Robotic Process Automation with RED/Data/Card Why Ricoh | lost: borderColour | prev by sunilreddy@vertis.digital 2026-12-15T05:18
+c3a979c9f77e4f7290eac22bb42749a9 | Card Why Ricoh | /process-automation/Robotic Process Automation with RED/Data/Key benefits of deploying RPA with RED | lost: borderColour | prev by sunilreddy@vertis.digital 2026-12-15T05:00

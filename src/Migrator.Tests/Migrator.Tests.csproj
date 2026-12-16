@@ -17,6 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Migrator.Core\Migrator.Core.csproj" />
     <ProjectReference Include="..\Migrator.Sitecore\Migrator.Sitecore.csproj" />
+    <ProjectReference Include="..\Migrator.Optimizely\Migrator.Optimizely.csproj" />
   </ItemGroup>
 
 </Project>
