@@ -175,6 +175,21 @@ public sealed class MigrationEngine
         foreach (var media in mediaItems)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (IsMediaFolder(media) && !IsMediaMapped(index, media))
+            {
+                // A media library folder has no file to download; its files go into the matching DAM folder.
+                var folderResult = new MigrationItemResult
+                {
+                    SitecoreId = media.Id,
+                    SitecorePath = media.Path,
+                    TemplateName = media.TemplateName,
+                    Status = MigrationItemStatus.Skipped,
+                    Message = $"Skipped media folder {media.Path}: it has no file; its files are uploaded on their own rows."
+                };
+                result.Items.Add(folderResult);
+                Report(folderResult.Message, result.Items.Count, ordered.Count, folderResult);
+                continue;
+            }
             var itemResult = options.UseDam
                 ? await MigrateMediaToDamAsync(media, options, idMap, cancellationToken)
                 : await MigrateMediaAsync(media, options, index, idMap, cancellationToken);
@@ -520,6 +535,10 @@ public sealed class MigrationEngine
         result.FinishedAt = DateTimeOffset.UtcNow;
         return result;
     }
+
+    /// <summary>A Sitecore media library folder ("Media folder", "Node" or a "... Folder" template), which has no file.</summary>
+    public static bool IsMediaFolder(SitecoreItemDto item) =>
+        Regex.IsMatch(item.TemplateName ?? "", @"^(Media folder|Node|Folder)$|\bFolder$", RegexOptions.IgnoreCase);
 
     private static bool IsMediaMapped(MappingIndex index, SitecoreItemDto item)
     {
@@ -1556,6 +1575,10 @@ public sealed class MigrationEngine
                     value = match;
                 }
             }
+            // References to a content type the CMS property does not allow (for example a News date folder in
+            // a property that only takes the News listing page): leave those out instead of failing the whole item.
+            if (value is not null && ReferenceKinds.Contains(fieldMap.Kind))
+                value = await WithoutDisallowedReferencesAsync(typeMap.OptimizelyContentType, fieldMap.Optimizely, value, notes, cancellationToken);
             if (value is not null)
                 properties[fieldMap.Optimizely] = value;
         }
@@ -1578,6 +1601,79 @@ public sealed class MigrationEngine
         }
 
         return properties;
+    }
+
+    private static readonly HashSet<string> ReferenceKinds =
+        new(StringComparer.OrdinalIgnoreCase) { "contentReference", "contentReferenceList", "contentArea" };
+
+    private readonly Dictionary<string, string?> _contentTypeByKey = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The value without references to CMS items whose content type the property does not allow. A reference
+    /// whose type cannot be read is kept (the CMS decides). Returns null when nothing is left.
+    /// </summary>
+    private async Task<object?> WithoutDisallowedReferencesAsync(
+        string contentType, string propertyName, object value, List<string>? notes, CancellationToken cancellationToken)
+    {
+        var schema = await CmsSchemaAsync(contentType, cancellationToken);
+        if (schema is null || !schema.Properties.TryGetValue(propertyName, out var property) || property.AllowedTypes.Count == 0)
+            return value;
+
+        async Task<string?> DisallowedTypeAsync(string reference)
+        {
+            if (!reference.StartsWith("cms://content/", StringComparison.OrdinalIgnoreCase) || IsDamContentReference(reference))
+                return null;
+            var key = reference["cms://content/".Length..].Split('/', '?', '#')[0];
+            if (string.IsNullOrEmpty(key))
+                return null;
+            if (!_contentTypeByKey.TryGetValue(key, out var type))
+            {
+                try { type = await _optimizely.GetContentTypeAsync(key, cancellationToken); }
+                catch (Exception ex) when (ex is not OperationCanceledException) { type = null; }
+                _contentTypeByKey[key] = type;
+            }
+            return string.IsNullOrEmpty(type) || property.AllowedTypes.Contains(type, StringComparer.OrdinalIgnoreCase) ? null : type;
+        }
+
+        static string? ReferenceOf(object? entry) => entry switch
+        {
+            string s => s,
+            Dictionary<string, object?> d when d.TryGetValue("reference", out var r) => r as string,
+            _ => null
+        };
+
+        var left = new List<string>();
+        object? result;
+        if (value is string single)
+        {
+            var type = await DisallowedTypeAsync(single);
+            if (type is not null)
+                left.Add(type);
+            result = type is null ? single : null;
+        }
+        else if (value is System.Collections.IEnumerable list)
+        {
+            var kept = new List<object?>();
+            foreach (var entry in list)
+            {
+                var reference = ReferenceOf(entry);
+                var type = reference is null ? null : await DisallowedTypeAsync(reference);
+                if (type is null)
+                    kept.Add(entry);
+                else
+                    left.Add(type);
+            }
+            result = kept.Count == 0 ? null
+                : value is List<string> ? kept.Cast<string>().ToList()
+                : kept;
+        }
+        else
+            return value;
+
+        if (left.Count > 0)
+            notes?.Add($"{propertyName}: left out {left.Count} reference(s) to {string.Join(", ", left.Distinct(StringComparer.OrdinalIgnoreCase))}; " +
+                       $"the CMS property only allows {string.Join(", ", property.AllowedTypes)}.");
+        return result;
     }
 
     /// <summary>

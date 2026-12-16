@@ -78,7 +78,8 @@ public sealed class ContentListFieldTests : IDisposable
             "RecommendedResources.articles", "RecommendedResources.articleSources", "RecommendedResources.filterByMetatags",
             "FeaturedArticles.leftColumnArticles", "FeaturedArticles.leftColumnMetaTagFilter",
             "FeaturedArticles.rightColumnArticles", "FeaturedArticles.rightColumnMetaTagFilter",
-            "ArticleListingConfiguration.containerMetaTagFolder", "CarouselMultiWithArticles.filterByMetatags"
+            "ArticleListingConfiguration.containerMetaTagFolder", "CarouselMultiWithArticles.filterByMetatags",
+            "RelatedArticleList.contentMetaTagFilter"
         ];
         Assert.Equal(plainReferenceLists.Order(),
             Shipped().Types
