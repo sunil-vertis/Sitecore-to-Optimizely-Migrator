@@ -42,11 +42,11 @@ public sealed class AllLanguagesTests : IDisposable
         try { File.Delete(_dbPath); } catch (IOException) { }
     }
 
-    private Task<MigrationRunResult> RunAsync(bool dryRun = false, bool allLanguages = true, bool overwrite = false) =>
+    private Task<MigrationRunResult> RunAsync(bool dryRun = false, bool allLanguages = true, bool overwrite = false, string main = "en") =>
         new MigrationEngine(_sitecore, _cms).RunAsync(new MigrationOptions
         {
-            Sitecore = new SitecoreConnectionSettings(),
-            Optimizely = new OptimizelyConnectionSettings(),
+            Sitecore = new SitecoreConnectionSettings { Language = main },
+            Optimizely = new OptimizelyConnectionSettings { Locale = main },
             Paths = new PathSettings { SitecoreSourcePath = Data, OptimizelyTargetContainerKey = "folder" },
             Mapping = MappingLoader.LoadFromFile(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Config", "mappings", "content-types.json"))),
             IdMapDatabasePath = _dbPath,
@@ -151,6 +151,49 @@ public sealed class AllLanguagesTests : IDisposable
 
         Assert.Empty(_cms.LanguageVersions);
         Assert.Equal(2, _cms.Created.Count);
+    }
+
+    private static string Json(object? value) => System.Text.Json.JsonSerializer.Serialize(value,
+        new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+
+    [Fact]
+    public async Task Thai_main_language_creates_the_items_in_thai_and_adds_english_as_a_version()
+    {
+        _cms.EnabledLocales.Clear();
+        _cms.EnabledLocales.AddRange(["en", "th-TH"]);
+
+        var r = await RunAsync(main: "th-TH");
+
+        Assert.Equal(2, _cms.Created.Count);
+        Assert.All(_cms.Created, c => Assert.Equal("th-TH", c.Locale)); // Thai is the master language
+        var thai = _cms.Created.Single(c => KeyOf(_thai) == $"cms{_cms.Created.IndexOf(c) + 1}");
+        Assert.Contains("สวัสดี", Json(thai.Properties["text"]));
+        Assert.Contains(_cms.LanguageVersions, v => v.Key == KeyOf(_thai) && v.Locale == "en");
+        Assert.Contains(_cms.LanguageVersions, v => v.Key == KeyOf(_englishOnly) && v.Locale == "en");
+        Assert.DoesNotContain(_cms.LanguageVersions, v => v.Locale == "th-TH");
+        Assert.Empty(r.Items.Where(i => i.Status == MigrationItemStatus.Failed));
+        Assert.Equal("th-TH", _sitecore.Language);
+    }
+
+    [Fact]
+    public async Task Item_without_a_thai_version_is_created_in_thai_with_the_english_content()
+    {
+        var r = await RunAsync(main: "th-TH");
+
+        var note = _cms.Created.Single(c => KeyOf(_englishOnly) == $"cms{_cms.Created.IndexOf(c) + 1}");
+        Assert.Equal("th-TH", note.Locale);
+        Assert.Contains("Only English", Json(note.Properties["text"]));
+        Assert.Contains(r.Items, i => i.SitecoreId == _englishOnly.Id && i.Status == MigrationItemStatus.Created
+                                      && i.Message!.Contains("filled from en"));
+        Assert.DoesNotContain(r.Items, i => i.SitecoreId == _thai.Id && i.Message!.Contains("filled from en"));
+    }
+
+    [Fact]
+    public async Task English_main_language_fills_nothing_from_a_fallback()
+    {
+        var r = await RunAsync();
+
+        Assert.DoesNotContain(r.Items, i => i.Message?.Contains("filled from") == true);
     }
 
     [Fact]

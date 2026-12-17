@@ -196,7 +196,7 @@ public sealed class FakeSitecore : ISitecoreClient
         if (item is null || string.Equals(Language, "en", StringComparison.OrdinalIgnoreCase))
             return item;
         var has = Versions.TryGetValue((item.Id, Language), out var values);
-        var fields = item.Fields.ToDictionary(kv => kv.Key, kv => kv.Value);
+        var fields = item.Fields.ToDictionary(kv => kv.Key, kv => has ? kv.Value : kv.Value with { Value = "", RawValue = "" });
         if (has)
             foreach (var (k, v) in values!)
                 fields[k] = new SitecoreFieldValue(k, "Rich Text", v, v);

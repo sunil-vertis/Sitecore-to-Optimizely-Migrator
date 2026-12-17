@@ -6,19 +6,25 @@
         MinHeight="640" MinWidth="900"
         Background="#F5F5F5">
   <DockPanel Margin="12">
-    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-      <TextBlock Text="Sitecore to Optimizely CMS SaaS Migrator"
-                 FontSize="20" FontWeight="SemiBold" />
-      <TextBlock Text="1:1 content-type and field mapping · path-based migration · dry-run by default"
-                 Foreground="#555" Margin="0,4,0,0" />
-    </StackPanel>
+    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10" LastChildFill="True">
+      <!-- Run time and progress at the top, so they stay in view during long runs. -->
+      <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0">
+        <TextBlock x:Name="RunTimerText" Text="Run time: --:--:--" HorizontalAlignment="Right"
+                   FontFamily="Consolas" FontSize="16" FontWeight="SemiBold"
+                   ToolTip="Time since the run started (Migrate or Publish migrated)" />
+        <ProgressBar x:Name="ProgressBar" Width="320" Height="16" Minimum="0" Maximum="100" Value="0" Margin="0,6,0,0" />
+      </StackPanel>
+      <StackPanel>
+        <TextBlock Text="Sitecore to Optimizely CMS SaaS Migrator"
+                   FontSize="20" FontWeight="SemiBold" />
+        <TextBlock Text="1:1 content-type and field mapping · path-based migration · dry-run by default"
+                   Foreground="#555" Margin="0,4,0,0" />
+      </StackPanel>
+    </DockPanel>
 
     <StatusBar DockPanel.Dock="Bottom" Margin="0,8,0,0">
       <StatusBarItem>
         <TextBlock x:Name="StatusText" Text="Ready" />
-      </StatusBarItem>
-      <StatusBarItem HorizontalAlignment="Right">
-        <ProgressBar x:Name="ProgressBar" Width="220" Height="14" Minimum="0" Maximum="100" Value="0" />
       </StatusBarItem>
     </StatusBar>
 

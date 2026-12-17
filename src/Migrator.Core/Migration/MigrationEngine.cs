@@ -70,8 +70,30 @@ public sealed class MigrationEngine
         var others = await OtherLanguagesAsync(options, cancellationToken);
 
         _sitecore.UseLanguage(sitecoreMain);
-        Report($"Language {optiMain} (main language: creates the items)...");
-        var total = await RunLanguageAsync(options, null, cancellationToken);
+        Report($"Language {optiMain} (main language: creates the items, so {optiMain} is their master language)...");
+        _filledFromFallback.Clear();
+        var useFallback = !string.Equals(sitecoreMain, FallbackLanguage, StringComparison.OrdinalIgnoreCase);
+        _fallbackLanguage = useFallback ? FallbackLanguage : null;
+        _fallbackMain = sitecoreMain;
+        MigrationRunResult total;
+        try
+        {
+            total = await RunLanguageAsync(options, null, cancellationToken);
+        }
+        finally
+        {
+            _fallbackLanguage = null;
+            _sitecore.UseLanguage(sitecoreMain);
+            _fullItems.Clear();
+        }
+        if (_filledFromFallback.Count > 0)
+        {
+            foreach (var row in total.Items.Where(r => _filledFromFallback.Contains(r.SitecoreId)
+                         && r.Status is MigrationItemStatus.Created or MigrationItemStatus.Updated or MigrationItemStatus.DryRun))
+                row.Message = $"{row.Message} (No {sitecoreMain} version in Sitecore: the {optiMain} master version was filled from {FallbackLanguage}.)";
+            Report($"Language {optiMain}: {_filledFromFallback.Count} item(s) have no {sitecoreMain} version in Sitecore; "
+                   + $"they were created in {optiMain} (master) with the {FallbackLanguage} content.");
+        }
         if (total.ValidationErrors.Count > 0 || _loadedItems is null || others.Count == 0)
             return total;
 
@@ -1681,7 +1703,9 @@ public sealed class MigrationEngine
         if (child is null)
             return null;
         var fieldName = childPath[(slash + 1)..];
-        var full = child.Fields.Count > 0 ? child : await GetFullItemAsync(child, cancellationToken);
+        var full = child.Fields.Count > 0 && (_fallbackLanguage is null || HasLanguageVersion(child))
+            ? child
+            : await GetFullItemAsync(child, cancellationToken);
         return full.Fields.FirstOrDefault(kv => string.Equals(kv.Key, fieldName, StringComparison.OrdinalIgnoreCase)).Value;
     }
 
@@ -2726,9 +2750,34 @@ public sealed class MigrationEngine
             return cached;
 
         var full = await _sitecore.GetItemByIdAsync(item.Id, cancellationToken) ?? item;
+        if (_fallbackLanguage is { } fallback && !HasLanguageVersion(full))
+        {
+            // Main pass of an 'All languages' run in another language (th-TH master): the item has no version in it,
+            // so it is read in the fallback language (en) and still created in the main language, which stays master.
+            _sitecore.UseLanguage(fallback);
+            try
+            {
+                if (await _sitecore.GetItemByIdAsync(item.Id, cancellationToken) is { } other && HasLanguageVersion(other))
+                {
+                    full = other;
+                    _filledFromFallback.Add(item.Id);
+                }
+            }
+            finally
+            {
+                _sitecore.UseLanguage(_fallbackMain!);
+            }
+        }
         _fullItems[item.Id] = full;
         return full;
     }
+
+    /// <summary>The fallback language and the main Sitecore language during the main pass of an 'All languages'
+    /// run whose main language is not English; null otherwise.</summary>
+    private string? _fallbackLanguage;
+    private string? _fallbackMain;
+    private readonly HashSet<Guid> _filledFromFallback = [];
+    private const string FallbackLanguage = "en";
 
     private async Task<Guid?> ResolveMediaIdByPathAsync(string path, CancellationToken cancellationToken)
     {

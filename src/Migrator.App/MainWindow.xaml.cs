@@ -23,6 +23,11 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _cts;
     private MigrationRunResult? _lastRun;
     private readonly string _appRoot;
+    private readonly Stopwatch _runWatch = new();
+    private readonly System.Windows.Threading.DispatcherTimer _runTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private DateTime _runStartedAt;
+    private string? _lastRunTime;
+    private string? _lastRunPath;
 
     public MainWindow()
     {
@@ -385,6 +390,7 @@ public partial class MainWindow : Window
         _cts = new CancellationTokenSource();
         _results.Clear();
         SetBusy(true, dryRun ? "Dry run in progress..." : "Migrating...");
+        StartRunTimer();
         MigrateButton.IsEnabled = false;
         CancelButton.IsEnabled = true;
 
@@ -447,6 +453,7 @@ public partial class MainWindow : Window
             AppendLog(
                 $"Done. Success={_lastRun.Success} Created={_lastRun.Created} Updated={_lastRun.Updated} " +
                 $"Skipped={_lastRun.Skipped} Failed={_lastRun.Failed} DryRun={_lastRun.DryRunCount}");
+            StopRunTimer();
             StatusText.Text = _lastRun.Success ? "Completed" : "Completed with errors";
             ProgressBar.Value = 100;
 
@@ -465,6 +472,7 @@ public partial class MainWindow : Window
         }
         finally
         {
+            StopRunTimer();
             MigrateButton.IsEnabled = true;
             CancelButton.IsEnabled = false;
             SetBusy(false);
@@ -502,6 +510,7 @@ public partial class MainWindow : Window
         _cts = new CancellationTokenSource();
         _results.Clear();
         SetBusy(true, "Publishing...");
+        StartRunTimer();
         MigrateButton.IsEnabled = false;
         PublishMigratedButton.IsEnabled = false;
         CancelButton.IsEnabled = true;
@@ -533,6 +542,7 @@ public partial class MainWindow : Window
                 DryRun = dryRun
             }, _cts.Token);
 
+            StopRunTimer();
             StatusText.Text = _lastRun.Success ? "Published" : "Published with errors";
             ProgressBar.Value = 100;
             ShowRunSummary(_lastRun);
@@ -550,6 +560,7 @@ public partial class MainWindow : Window
         }
         finally
         {
+            StopRunTimer();
             MigrateButton.IsEnabled = true;
             PublishMigratedButton.IsEnabled = true;
             CancelButton.IsEnabled = false;
@@ -657,6 +668,8 @@ public partial class MainWindow : Window
     private void ShowRunSummary(MigrationRunResult run)
     {
         var sb = new StringBuilder();
+        if (_lastRunTime is not null)
+            sb.AppendLine(_lastRunTime);
         sb.AppendLine(
             $"Created={run.Created}  Updated={run.Updated}  Skipped={run.Skipped}  Failed={run.Failed}  DryRun={run.DryRunCount}");
 
@@ -720,7 +733,7 @@ public partial class MainWindow : Window
         var dlg = new SaveFileDialog
         {
             Filter = "CSV|*.csv",
-            FileName = $"migration-report-{DateTime.Now:yyyyMMdd-HHmmss}.csv"
+            FileName = ReportFileName(_lastRunPath, DateTime.Now)
         };
         if (dlg.ShowDialog() != true)
             return;
@@ -761,6 +774,54 @@ public partial class MainWindow : Window
         while (_logLines.Count > 500)
             _logLines.RemoveAt(_logLines.Count - 1);
     }
+
+    private void StartRunTimer()
+    {
+        _lastRunTime = null;
+        _lastRunPath = SitecoreSourcePath.Text.Trim();
+        _runStartedAt = DateTime.Now;
+        _runWatch.Restart();
+        RunTimerText.Text = "Run time: 00:00:00";
+        _runTimer.Tick -= RunTimer_Tick;
+        _runTimer.Tick += RunTimer_Tick;
+        _runTimer.Start();
+        AppendLog($"Run started at {_runStartedAt:HH:mm:ss}.");
+    }
+
+    private void RunTimer_Tick(object? sender, EventArgs e) =>
+        RunTimerText.Text = $"Run time: {FormatElapsed(_runWatch.Elapsed)}";
+
+    /// <summary>Stops the run timer and logs the total; does nothing when no run is being timed.</summary>
+    private void StopRunTimer()
+    {
+        if (!_runWatch.IsRunning)
+            return;
+        _runWatch.Stop();
+        _runTimer.Stop();
+        var elapsed = _runWatch.Elapsed;
+        RunTimerText.Text = $"Run time: {FormatElapsed(elapsed)}";
+        _lastRunTime = $"Run time: {FormatElapsed(elapsed)} (started {_runStartedAt:HH:mm:ss}, finished {DateTime.Now:HH:mm:ss})";
+        AppendLog(_lastRunTime);
+    }
+
+    /// <summary>
+    /// Default report name with the last part of the run's Sitecore path, for example
+    /// "migration-report-20261217-114926 (business-of-change).csv".
+    /// </summary>
+    internal static string ReportFileName(string? sitecorePath, DateTime now)
+    {
+        var name = $"migration-report-{now:yyyyMMdd-HHmmss}";
+        var last = sitecorePath?.Trim().TrimEnd('/').Split('/').LastOrDefault()?.Trim();
+        if (!string.IsNullOrEmpty(last))
+        {
+            var invalid = Path.GetInvalidFileNameChars();
+            last = new string(last.Select(ch => invalid.Contains(ch) ? '_' : ch).ToArray());
+            name += $" ({last})";
+        }
+        return name + ".csv";
+    }
+
+    private static string FormatElapsed(TimeSpan t) => $"{(int)t.TotalHours:00}:{t.Minutes:00}:{t.Seconds:00}";
 
     private void SetBusy(bool busy, string? status = null)
     {
