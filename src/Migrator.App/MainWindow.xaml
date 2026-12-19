@@ -287,6 +287,11 @@
                         ToolTip="Publishes every page and block that was created or updated, at the end of the run. Folders and DAM files are not published." />
               <CheckBox x:Name="AllLanguagesCheck" Content="All languages (Sitecore languages enabled in the CMS)" IsChecked="False" Margin="0,4,0,0"
                         ToolTip="Migrates the items in every language they have in Sitecore that is also enabled in the CMS (for example en and th-TH), in one run. The Sitecore language / Opti locale above (usually en) goes first and creates the items; each other language then adds its version to the same CMS items. Only CMS properties marked as localized get their own value per language. Items without a version in a language are left as they are. Languages not enabled in the CMS are listed in the log and left out." />
+              <DockPanel Margin="20,4,0,0">
+                <TextBlock Text="Skip languages" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <TextBox x:Name="SkipLanguagesText"
+                         ToolTip="With 'All languages': languages already migrated, left out of this run, separated by commas (e.g. th-TH, zh-Hant-HK). CMS locale or Sitecore code both work. If the main language (Sitecore language / Opti locale above) is skipped, the items are loaded but not migrated, and the other languages are added to the items already in the CMS: tick 'Overwrite existing items' for that." />
+              </DockPanel>
               <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                 <Button x:Name="MigrateButton" Content="Start migration" Padding="16,6"
                         FontWeight="SemiBold" Click="Migrate_Click" />

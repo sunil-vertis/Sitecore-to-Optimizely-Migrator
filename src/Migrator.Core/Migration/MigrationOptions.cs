@@ -33,6 +33,18 @@ public sealed class MigrationOptions
     public bool AllLanguages { get; init; }
 
     /// <summary>
+    /// With <see cref="AllLanguages"/>: languages already migrated, left out of this run (CMS locale or Sitecore
+    /// language code, e.g. th-TH, zh-Hant-HK or zh-HK). When the main language is skipped, the Sitecore items are
+    /// still loaded but not migrated, and the other languages are added to the items already in the CMS.
+    /// </summary>
+    public IReadOnlySet<string> SkipLanguages { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Reads language codes separated by commas, semicolons, spaces or line breaks.</summary>
+    public static HashSet<string> ParseLanguages(string? text) =>
+        new((text ?? "").Split([',', ';', '\r', '\n', '\t', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+            StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
     /// When true, media goes to the Optimizely DAM first (with Sitecore Path and Sitecore GUID fields)
     /// and CMS content references the DAM asset. When false, media is uploaded as CMS media items.
     /// </summary>

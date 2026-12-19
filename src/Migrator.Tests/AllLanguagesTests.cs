@@ -42,7 +42,7 @@ public sealed class AllLanguagesTests : IDisposable
         try { File.Delete(_dbPath); } catch (IOException) { }
     }
 
-    private Task<MigrationRunResult> RunAsync(bool dryRun = false, bool allLanguages = true, bool overwrite = false, string main = "en") =>
+    private Task<MigrationRunResult> RunAsync(bool dryRun = false, bool allLanguages = true, bool overwrite = false, string main = "en", string skip = "") =>
         new MigrationEngine(_sitecore, _cms).RunAsync(new MigrationOptions
         {
             Sitecore = new SitecoreConnectionSettings { Language = main },
@@ -53,6 +53,7 @@ public sealed class AllLanguagesTests : IDisposable
             OverwriteExisting = overwrite,
             PublishAfterSave = true,
             AllLanguages = allLanguages,
+            SkipLanguages = MigrationOptions.ParseLanguages(skip),
             DryRun = dryRun
         });
 
@@ -206,5 +207,51 @@ public sealed class AllLanguagesTests : IDisposable
 
         await RunAsync(overwrite: true);
         Assert.Single(_cms.LanguageVersions);
+    }
+
+    [Fact]
+    public async Task Skipped_language_is_left_out()
+    {
+        var r = await RunAsync(skip: "th-TH");
+
+        Assert.Equal(2, _cms.Created.Count);
+        Assert.Empty(_cms.LanguageVersions);
+        Assert.DoesNotContain(r.Items, i => i.Message?.StartsWith("[th-TH]") == true);
+    }
+
+    [Fact]
+    public async Task Skipped_main_language_only_adds_the_other_languages_to_the_items_in_the_cms()
+    {
+        await RunAsync(allLanguages: false);
+        var created = _cms.Created.Count;
+
+        var r = await RunAsync(overwrite: true, skip: "en");
+
+        Assert.Equal(created, _cms.Created.Count); // en is not migrated again
+        Assert.Empty(_cms.Updated); // nor updated in en
+        var thai = Assert.Single(_cms.LanguageVersions);
+        Assert.Equal((KeyOf(_thai), "th-TH"), (thai.Key, thai.Locale));
+        Assert.All(r.Items, i => Assert.True(i.Message?.StartsWith("[th-TH]") == true || i.Status == MigrationItemStatus.Skipped, i.Message));
+    }
+
+    [Fact]
+    public async Task Skipped_main_language_without_overwrite_leaves_the_items_as_they_are()
+    {
+        await RunAsync(allLanguages: false);
+
+        var r = await RunAsync(skip: "en");
+
+        Assert.Empty(_cms.LanguageVersions);
+        Assert.DoesNotContain(r.Items, i => i.Status is MigrationItemStatus.Updated or MigrationItemStatus.Created);
+    }
+
+    [Fact]
+    public async Task Skipping_every_language_migrates_nothing()
+    {
+        var r = await RunAsync(skip: "en, th-TH");
+
+        Assert.Empty(_cms.Created);
+        Assert.Empty(r.Items);
+        Assert.True(r.Success);
     }
 }

@@ -439,6 +439,7 @@ public partial class MainWindow : Window
                 OverwriteExisting = OverwriteExistingCheck.IsChecked == true,
                 PublishAfterSave = PublishAfterSaveCheck.IsChecked == true,
                 AllLanguages = AllLanguagesCheck.IsChecked == true,
+                SkipLanguages = MigrationOptions.ParseLanguages(SkipLanguagesText.Text),
                 UseDam = useDam,
                 Dam = damSettings,
                 SkipItemIds = skipIds

@@ -68,8 +68,31 @@ public sealed class MigrationEngine
         var optiMain = options.Optimizely.Locale;
         _mainLocale = optiMain;
         var others = await OtherLanguagesAsync(options, cancellationToken);
+        bool Skipped(string sitecore, string cms) =>
+            options.SkipLanguages.Contains(sitecore) || options.SkipLanguages.Contains(cms);
+        var skippedOthers = others.Where(o => Skipped(o.Sitecore, o.Cms)).Select(o => o.Cms).ToList();
+        others = others.Where(o => !Skipped(o.Sitecore, o.Cms)).ToList();
+        if (skippedOthers.Count > 0)
+            Report($"Skip languages: {string.Join(", ", skippedOthers)} left out of this run.");
 
         _sitecore.UseLanguage(sitecoreMain);
+        if (Skipped(sitecoreMain, optiMain))
+        {
+            if (others.Count == 0)
+            {
+                Report($"Skip languages: {optiMain} and every other language are skipped, so there is nothing to migrate.");
+                return new MigrationRunResult { DryRun = options.DryRun, StartedAt = DateTimeOffset.UtcNow, FinishedAt = DateTimeOffset.UtcNow, Success = true };
+            }
+
+            Report($"Language {optiMain} skipped (Skip languages): the items are loaded but not migrated; "
+                   + $"{string.Join(", ", others.Select(o => o.Cms))} are added to the items already in the CMS."
+                   + (options.OverwriteExisting ? "" : " 'Overwrite existing items' is off, so items already in the CMS keep their other languages as they are: tick it to add them."));
+            var loaded = await RunLanguageAsync(options, null, cancellationToken, loadOnly: true);
+            if (loaded.ValidationErrors.Count > 0 || _loadedItems is null)
+                return loaded;
+            return await RunOtherLanguagesAsync(options, others, loaded, sitecoreMain, optiMain, cancellationToken);
+        }
+
         Report($"Language {optiMain} (main language: creates the items, so {optiMain} is their master language)...");
         _filledFromFallback.Clear();
         var useFallback = !string.Equals(sitecoreMain, FallbackLanguage, StringComparison.OrdinalIgnoreCase);
@@ -104,6 +127,18 @@ public sealed class MigrationEngine
         foreach (var row in total.Items.Where(r => r.Status == MigrationItemStatus.Created))
             _mainCreated.Add(row.SitecoreId);
 
+        return await RunOtherLanguagesAsync(options, others, total, sitecoreMain, optiMain, cancellationToken);
+    }
+
+    /// <summary>Adds each other language's versions to the items loaded by the main language, then totals the run.</summary>
+    private async Task<MigrationRunResult> RunOtherLanguagesAsync(
+        MigrationOptions options,
+        IReadOnlyList<(string Sitecore, string Cms)> others,
+        MigrationRunResult total,
+        string sitecoreMain,
+        string optiMain,
+        CancellationToken cancellationToken)
+    {
         try
         {
             foreach (var (sitecoreLanguage, locale) in others)
@@ -236,7 +271,8 @@ public sealed class MigrationEngine
     private async Task<MigrationRunResult> RunLanguageAsync(
         MigrationOptions options,
         IReadOnlyList<SitecoreItemDto>? preloaded,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool loadOnly = false)
     {
         _containerChildren.Clear();
         _damChecked.Clear();
@@ -343,6 +379,13 @@ public sealed class MigrationEngine
         }
 
         _log.Information("Loaded {Count} Sitecore item(s) from {Path}", items.Count, options.Paths.SitecoreSourcePath);
+        if (loadOnly)
+        {
+            // The main language is skipped: the items are only loaded, for the other languages.
+            result.Success = true;
+            result.FinishedAt = DateTimeOffset.UtcNow;
+            return result;
+        }
 
         // Parents before children: sort by path depth
         var ordered = items.OrderBy(i => i.Path.Count(c => c == '/')).ThenBy(i => i.Path).ToList();
