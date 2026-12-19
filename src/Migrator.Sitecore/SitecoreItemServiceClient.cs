@@ -22,6 +22,8 @@ public sealed class SitecoreItemServiceClient : ISitecoreClient
     private readonly ILogger _log;
     private readonly ConcurrentDictionary<Guid, SitecoreFlattenedTemplate> _templateCache = new();
     private bool _sessionReady;
+    private int _sessionGeneration;
+    private readonly SemaphoreSlim _loginLock = new(1, 1);
 
     public SitecoreItemServiceClient(HttpClient http, SitecoreConnectionSettings settings, ILogger? logger = null)
     {
@@ -162,6 +164,47 @@ public sealed class SitecoreItemServiceClient : ISitecoreClient
             throw new InvalidOperationException(login.Message);
     }
 
+    /// <summary>
+    /// GET with the SSC session. The session cookie expires on the CM (a long run, e.g. several hours, gets
+    /// 403 Forbidden partway through), so on 401/403 the client logs in again once and retries the request.
+    /// </summary>
+    private async Task<HttpResponseMessage> GetWithSessionAsync(string url, CancellationToken cancellationToken)
+    {
+        await EnsureSessionOrThrowAsync(cancellationToken);
+        var generation = _sessionGeneration;
+        var response = await _http.GetAsync(url, cancellationToken);
+        if (response.StatusCode is not (System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
+            || !SitecoreSscLogin.RequiresSession(_settings))
+            return response;
+
+        response.Dispose();
+        await ReloginAsync(generation, (int)response.StatusCode, cancellationToken);
+        return await _http.GetAsync(url, cancellationToken);
+    }
+
+    /// <summary>Logs in again, once for all requests that saw the same expired session.</summary>
+    private async Task ReloginAsync(int expiredGeneration, int status, CancellationToken cancellationToken)
+    {
+        await _loginLock.WaitAsync(cancellationToken);
+        try
+        {
+            if (_sessionGeneration != expiredGeneration)
+                return; // another request already logged in again
+
+            _log.Warning("Sitecore returned {Status}; the login session has probably expired. Logging in again...", status);
+            _sessionReady = false;
+            var login = await SitecoreSscLogin.EnsureLoggedInAsync(_http, _settings, _log, cancellationToken);
+            if (!login.Success)
+                throw new InvalidOperationException($"Sitecore session expired and logging in again failed: {login.Message}");
+            _sessionReady = true;
+            _sessionGeneration++;
+        }
+        finally
+        {
+            _loginLock.Release();
+        }
+    }
+
     public Task<SitecoreItemDto?> GetItemByPathAsync(string path, CancellationToken cancellationToken = default) =>
         GetItemByPathAsync(path, enrich: true, cancellationToken);
 
@@ -170,10 +213,9 @@ public sealed class SitecoreItemServiceClient : ISitecoreClient
         bool enrich,
         CancellationToken cancellationToken)
     {
-        await EnsureSessionOrThrowAsync(cancellationToken);
         var url = BuildItemByPathUrl(path);
 
-        using var response = await _http.GetAsync(url, cancellationToken);
+        using var response = await GetWithSessionAsync(url, cancellationToken);
         if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
             return null;
 
@@ -221,11 +263,10 @@ public sealed class SitecoreItemServiceClient : ISitecoreClient
 
     public async Task<SitecoreItemDto?> GetItemByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        await EnsureSessionOrThrowAsync(cancellationToken);
         var url = WithApiKey(
             $"sitecore/api/ssc/item/{id:D}?database={Uri.EscapeDataString(_settings.Database)}&language={Uri.EscapeDataString(_settings.Language)}&includeStandardTemplateFields=true");
 
-        using var response = await _http.GetAsync(url, cancellationToken);
+        using var response = await GetWithSessionAsync(url, cancellationToken);
         if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
             return null;
 
@@ -238,11 +279,10 @@ public sealed class SitecoreItemServiceClient : ISitecoreClient
 
     public async Task<IReadOnlyList<SitecoreItemDto>> GetChildrenAsync(Guid parentId, CancellationToken cancellationToken = default)
     {
-        await EnsureSessionOrThrowAsync(cancellationToken);
         var url = WithApiKey(
             $"sitecore/api/ssc/item/{parentId:D}/children?database={Uri.EscapeDataString(_settings.Database)}&language={Uri.EscapeDataString(_settings.Language)}&includeStandardTemplateFields=true");
 
-        using var response = await _http.GetAsync(url, cancellationToken);
+        using var response = await GetWithSessionAsync(url, cancellationToken);
         if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
             return [];
 
@@ -347,7 +387,7 @@ public sealed class SitecoreItemServiceClient : ISitecoreClient
         // ItemMedialUrl is not used: it is a 48px thumbnail URL.
         var mediaUrl = $"-/media/{mediaItemId:N}.ashx?sc_database={Uri.EscapeDataString(_settings.Database)}";
 
-        using var response = await _http.GetAsync(mediaUrl, cancellationToken);
+        using var response = await GetWithSessionAsync(mediaUrl, cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
             throw new InvalidOperationException(
@@ -564,7 +604,7 @@ public sealed class SitecoreItemServiceClient : ISitecoreClient
         var url = WithApiKey(
             $"sitecore/api/ssc/item/{id:D}?database={Uri.EscapeDataString(_settings.Database)}&language={Uri.EscapeDataString(_settings.Language)}&includeStandardTemplateFields=true");
 
-        using var response = await _http.GetAsync(url, cancellationToken);
+        using var response = await GetWithSessionAsync(url, cancellationToken);
         if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
             return null;
 
@@ -579,7 +619,7 @@ public sealed class SitecoreItemServiceClient : ISitecoreClient
         var url = WithApiKey(
             $"sitecore/api/ssc/item/{parentId:D}/children?database={Uri.EscapeDataString(_settings.Database)}&language={Uri.EscapeDataString(_settings.Language)}&includeStandardTemplateFields=true");
 
-        using var response = await _http.GetAsync(url, cancellationToken);
+        using var response = await GetWithSessionAsync(url, cancellationToken);
         if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
             return [];
 
