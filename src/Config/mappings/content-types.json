@@ -3260,12 +3260,12 @@
       ],
       "fields": [
         {
-          "sitecore": "DescriptionRAK",
+          "sitecore": "Description RAK",
           "optimizely": "descriptionRAK",
           "kind": "richText"
         },
         {
-          "sitecore": "DescriptionMVPs",
+          "sitecore": "Description MVPs",
           "optimizely": "descriptionMVPs",
           "kind": "richText"
         },
