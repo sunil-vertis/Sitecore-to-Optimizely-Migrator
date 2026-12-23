@@ -174,7 +174,7 @@ public sealed class ContentReferenceDamTests : IDisposable
     {
         var file = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Config", "mappings", "content-types.json"));
         var products = Migrator.Core.Mapping.MappingLoader.LoadFromFile(file).Types.Where(t => t.OptimizelyContentType == "SitecoreProduct").ToList();
-        Assert.Equal(["mvp_SitecoreProduct", "SitecoreProduct"], products.Select(p => p.SitecoreTemplateName).Order());
+        Assert.Equal(["mvp_SitecoreProduct", "RTH_AIDC_Barcode_solution", "rvn_ThermalPaper", "rvn_ThermalTransferRibbon", "SitecoreProduct"], products.Select(p => p.SitecoreTemplateName).Order());
         foreach (var product in products)
         {
             string KindOf(string prop) => product.Fields.Single(f => f.Optimizely == prop).Kind;
